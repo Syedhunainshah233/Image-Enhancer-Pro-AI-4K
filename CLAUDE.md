@@ -1,0 +1,115 @@
+# Image Enhancer Pro – AI 4K
+
+Android app by **SyedTechdevelopers** (Syed Muhammad Hunain, Karachi). One tap turns a blurry, old or
+low-quality photo into a sharp 4K image. The AI runs **on the phone** (no server). Free, ad-supported.
+
+- Repo: https://github.com/Syedhunainshah233/Image-Enhancer-Pro-AI-4K
+- Package: `com.syedtechdevelopers.imageenhancerpro`
+- Current version: **1.0.3** (versionCode 4) – bump both in `app/build.gradle.kts` for every Play upload
+- Play Store name: `Image Enhancer Pro – AI 4K` · Category: Photography · Target audience: 18+
+- Contact email (Play listing, privacy policy): syedhunainshah120@gmail.com
+- Play Console + AdMob login: syedhunainshah778896543@gmail.com
+- Website / privacy policy (GitHub Pages repo `Syedhunainshah233.github.io`):
+  - https://syedhunainshah233.github.io/image-enhancer-pro/
+  - https://syedhunainshah233.github.io/image-enhancer-pro/privacy.html
+  - `app-ads.txt` at the site root (shared by all apps): `google.com, pub-8064134362670148, DIRECT, f08c47fec0942fa0`
+
+## Features
+- Home: pick photo (Android photo picker, no permission) → **Enhance** → progress screen → result with
+  Before/After slider → Save (4K with rewarded-interstitial ad, or HD 2K without ad) / Share.
+- Every Enhance starts only after a **rewarded ad is watched to the end**. If no ad is available
+  (no fill / ad fails) it still enhances after max 8 s, so the app never gets stuck.
+- **Internet required to enhance**: offline → red "No internet connection" strip on home + "You're offline"
+  dialog with **Refresh** (`data/Net.kt`, live NetworkCallback, needs VALIDATED internet).
+- Limits (`data/Limits.kt`): **5 free enhances per 24 h** (window starts at first enhance, live countdown).
+  When used up: **watch 5 rewarded ads → 1 hour unlimited** (each enhance still shows an ad).
+  Timers run on `elapsedRealtime`, so changing the phone clock does not cheat them. Clearing app data
+  resets the counter (accepted by the owner – every enhance needs an ad anyway).
+- Loading screen: spinner + % + progress bar, "⚠️ Do not close the app" warning, screen kept on,
+  Back/Cancel asks "Stop enhancing?" first.
+- All UI text is English. Theme from the logo: dark night bg, neon pink/purple/blue, gold.
+
+## AI pipeline (`ai/Enhancer.kt`, `ai/ImageMath.kt`, `ai/ImageIO.kt`)
+1. Photo decoded upright (EXIF), max 2048 px, flattened to opaque ARGB.
+2. **ML Kit face detection** (bundled, offline) finds faces; tries 0°, then 90°/270° for sideways photos.
+   Face points are ordered by **geometry** (`ImageMath.orderFacePoints`), not by ML Kit's left/right labels
+   – using the labels made upside-down crops and a blurry smeared face (bug fixed in 1.0.1).
+3. **Real-ESRGAN x2plus** (ONNX Runtime) sharpens the whole photo in 192 px tiles with 16 px padding,
+   1–3 x2 passes (`ImageMath.passPlan`, even sizes, max 1024 px input per pass), then resized so the long
+   side is **4096 px**. (x4v3 was used before 1.0.2 – too weak on body/clothes.)
+4. **GFPGAN v1.4** restores each face at 512×512 (similarity transform to the FFHQ template), pasted back
+   with a soft square mask.
+- Speed: ~1–2.5 min per photo on an emulator; depends on phone.
+- Models (≈205 MB) ship in the **install-time asset pack** `:models` (not in git). They are built by
+  `tools/export_models.py` from the official weights (Real-ESRGAN BSD-3, GFPGAN Apache-2.0); big weights are
+  stored fp16 + Cast→fp32 (ORT folds it). In the APK they are stored uncompressed and memory-mapped.
+
+## Ads (AdMob, all 6 formats) – `ads/Ads.kt`
+Debug builds use Google test IDs; release builds use the real units below.
+
+| Format | Real ad unit | Where |
+|---|---|---|
+| App ID | `ca-app-pub-8064134362670148~2100035717` | manifest |
+| App open | `ca-app-pub-8064134362670148/9985304130` | launch + return (≥60 s gap; not after picker/share, not on rotation) |
+| Banner | `ca-app-pub-8064134362670148/7220053344` | bottom of every screen + top of home and loading |
+| Native | `ca-app-pub-8064134362670148/7272024234` | home top/bottom, loading top/bottom, result (falls back to banner if no fill) |
+| Rewarded | `ca-app-pub-8064134362670148/3280808338` | every Enhance (must finish) + "5 ads = 1 hour" |
+| Rewarded interstitial | `ca-app-pub-8064134362670148/4534627368` | "Save 4K" (intro dialog with HD/no-ad option) |
+| Interstitial | `ca-app-pub-8064134362670148/2099075258` | "Enhance another photo" / back from result |
+
+Owner wants many ads ("4 ads per screen" on home and loading). Risk noted to owner: AdMob may limit
+ad serving when ads outweigh content. UMP consent form is included (privacy options in the Info dialog).
+After the app is live: AdMob → App settings → link Play Store app → app-ads.txt "Check for updates".
+
+## Build & release (GitHub Actions, `.github/workflows/build.yml`)
+Every push to `main` runs 3 jobs:
+- **build**: makes the AI models (cached by hash of `tools/export_models.py`), builds the AAB, makes a
+  universal APK with bundletool, checks 16 KB native alignment, and publishes the
+  [latest release](https://github.com/Syedhunainshah233/Image-Enhancer-Pro-AI-4K/releases/tag/latest):
+  `ImageEnhancerPro.apk` (install on phone) + `ImageEnhancerPro-playstore.aab` (Play Console).
+  With secrets `IEP_KEYSTORE_BASE64` + `IEP_KEYSTORE_PASSWORD` set (they are), it is the real-ads release
+  build signed with the upload key (alias `imageenhancer`). Keep the key files safe; never commit them.
+- **screenshots**: Robolectric/Roborazzi UI screenshots + unit tests → branch `screenshots`.
+- **device-test**: Android 14 emulator runs `DeviceTests` with the real models (enhance, faces normal/
+  mirrored/sideways using a NASA public-domain portrait, gallery save, app screens with test ads) → branch
+  `device-test` (STATUS.txt, timings, crash log, output images).
+- Target/compile SDK 36, minSdk 26, R8 on (mapping inside AAB), native symbol table, ORT 1.22, ML Kit 16.1.7,
+  play-services-ads 23.5. Maven is not reachable from the Claude sandbox – build in CI.
+
+## Play Console status (Nov 2026)
+- App created, store listing done (texts in chat history; graphics in `store/`), content rating, data safety
+  (Approximate location, App interactions, Crash logs, Diagnostics, Device IDs – photos NOT collected),
+  ads = yes, no login, no financial/health features, AI asset label on screenshots/feature graphic.
+- Next: Closed testing track with the "TubeRank testers" email list (12+ testers, 14 days), Pakistan,
+  then apply for Production. Then link app in AdMob.
+
+## Store assets (`store/`)
+- `play_icon_512.png` (512×512, padded so Play's mask doesn't cut it), `feature_graphic_1024x500.png`
+- `screenshots/01_face … 06_private.png` (1080×1920) made by `store/make_screenshots.py`; before/after are real
+  outputs of this pipeline. Girl photo: Pexels (krivitskiy-17361283, free Pexels licence); cat/coffee: CC0
+  scikit-image samples.
+- `website/image-enhancer-pro/` = copy of the GitHub Pages app page + privacy policy.
+
+## Layout
+```
+app/src/main/java/com/syedtechdevelopers/imageenhancerpro/
+  MainActivity.kt      App(): screens, dialogs, ad flows, picker, save/share, back handling
+  AppViewModel.kt      state, startEnhance(), save(), limits + net
+  ai/                  Enhancer (ORT + ML Kit), ImageMath (pure, unit-tested), ImageIO (decode/save/share)
+  ads/Ads.kt           AdMob + UMP, BannerAd, NativeAdCard, gateRewarded()
+  data/                Limits (5/day, 1 h unlock), Net (online check)
+  ui/                  Theme, HomeScreen, WorkScreens (loading, result, BeforeAfter), Dialogs
+app/src/test/          ImageMathTest, ScreenshotTests (Robolectric)
+app/src/androidTest/   DeviceTests (emulator, real models) + face.jpg
+models/                install-time asset pack (onnx files added by CI)
+tools/                 export_models.py, run_device_tests.sh
+store/                 Play Store graphics, screenshot generator, website copy
+```
+
+## Rules for changes
+- Bump `versionCode` + `versionName` and add a CHANGELOG entry for every Play upload.
+- Never change the package name or the upload key.
+- Keep all user-facing text in English.
+- Photos must never leave the phone (privacy policy + data safety depend on it).
+- After changes, check the `device-test` branch STATUS.txt and the `screenshots` branch before telling the
+  owner it works.
