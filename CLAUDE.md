@@ -5,7 +5,7 @@ low-quality photo into a sharp 4K image. The AI runs **on the phone** (no server
 
 - Repo: https://github.com/Syedhunainshah233/Image-Enhancer-Pro-AI-4K
 - Package: `com.syedtechdevelopers.imageenhancerpro`
-- Current version: **1.0.3** (versionCode 4) – bump both in `app/build.gradle.kts` for every Play upload
+- Current version: **1.0.4** (versionCode 5) – bump both in `app/build.gradle.kts` for every Play upload
 - Play Store name: `Image Enhancer Pro – AI 4K` · Category: Photography · Target audience: 18+
 - Contact email (Play listing, privacy policy): syedhunainshah120@gmail.com
 - Play Console + AdMob login: syedhunainshah778896543@gmail.com
@@ -57,6 +57,13 @@ Debug builds use Google test IDs; release builds use the real units below.
 | Rewarded interstitial | `ca-app-pub-8064134362670148/4534627368` | "Save 4K" (intro dialog with HD/no-ad option) |
 | Interstitial | `ca-app-pub-8064134362670148/2099075258` | "Enhance another photo" / back from result |
 
+**Unity Ads mediation** (since 1.0.4): `unity-ads` SDK + `com.google.ads.mediation:unity` adapter, bidding.
+Unity project "Image Enhancer Pro – AI 4K", Android Game ID `800459581`, Org core ID `18968557644569`.
+Placements: `BP_Banner_Android`, `BP_Interstitial_Android`, `BP_Rewarded_Android` (mapped in AdMob mediation
+groups). Unity needs an Activity context to load banner/interstitial/native – `Ads.adContext()` handles it.
+App open + rewarded interstitial stay AdMob-only. Unity Stats API key: in the dashboard only, never in git.
+(The TubeRank SEO app has its own Unity Game ID `800456879` – don't mix them.)
+
 Owner wants many ads ("4 ads per screen" on home and loading). Risk noted to owner: AdMob may limit
 ad serving when ads outweigh content. UMP consent form is included (privacy options in the Info dialog).
 After the app is live: AdMob → App settings → link Play Store app → app-ads.txt "Check for updates".
@@ -74,7 +81,7 @@ Every push to `main` runs 3 jobs:
   mirrored/sideways using a NASA public-domain portrait, gallery save, app screens with test ads) → branch
   `device-test` (STATUS.txt, timings, crash log, output images).
 - Target/compile SDK 36, minSdk 26, R8 on (mapping inside AAB), native symbol table, ORT 1.22, ML Kit 16.1.7,
-  play-services-ads 23.5. Maven is not reachable from the Claude sandbox – build in CI.
+  play-services-ads 25.5, unity-ads 4.21. Maven is not reachable from the Claude sandbox – build in CI.
 
 ## Play Console status (Nov 2026)
 - App created, store listing done (texts in chat history; graphics in `store/`), content rating, data safety

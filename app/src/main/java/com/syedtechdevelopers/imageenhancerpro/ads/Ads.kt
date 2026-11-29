@@ -66,7 +66,19 @@ object Ads {
 
     val isRobolectric: Boolean get() = Build.FINGERPRINT == "robolectric"
 
+    /**
+     * Unity Ads (via AdMob mediation) needs an Activity, not the app context, to load banner,
+     * interstitial and native ads. We keep a weak reference to the current activity for that.
+     */
+    private var currentActivity: WeakReference<Activity>? = null
+
+    internal fun adContextFor(fallback: Context): Context = adContext(fallback)
+
+    private fun adContext(fallback: Context): Context =
+        currentActivity?.get()?.takeUnless { it.isFinishing || it.isDestroyed } ?: fallback
+
     fun start(activity: Activity) {
+        currentActivity = WeakReference(activity)
         if (isRobolectric || ready) return
         runCatching {
             val consent = UserMessagingPlatform.getConsentInformation(activity)
@@ -128,7 +140,7 @@ object Ads {
         if (loadingInterstitial || interstitial != null) return
         loadingInterstitial = true
         InterstitialAd.load(
-            context, BuildConfig.AD_INTERSTITIAL, AdRequest.Builder().build(),
+            adContext(context), BuildConfig.AD_INTERSTITIAL, AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
                     interstitial = ad; loadingInterstitial = false
@@ -175,7 +187,7 @@ object Ads {
         if (loadingRewarded || rewarded != null) return
         loadingRewarded = true
         RewardedAd.load(
-            context, BuildConfig.AD_REWARDED, AdRequest.Builder().build(),
+            adContext(context), BuildConfig.AD_REWARDED, AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
                     rewarded = ad; loadingRewarded = false
@@ -304,7 +316,7 @@ object Ads {
         if (loadingRewardedInter || rewardedInter != null) return
         loadingRewardedInter = true
         RewardedInterstitialAd.load(
-            context, BuildConfig.AD_REWARDED_INTERSTITIAL, AdRequest.Builder().build(),
+            adContext(context), BuildConfig.AD_REWARDED_INTERSTITIAL, AdRequest.Builder().build(),
             object : RewardedInterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedInterstitialAd) {
                     rewardedInter = ad; loadingRewardedInter = false
@@ -492,7 +504,7 @@ private object NativeCache {
         list += onLoaded
         failed.getOrPut(slot) { mutableListOf() } += onFailed
         if (list.size > 1) return // a request for this slot is already running
-        AdLoader.Builder(context, BuildConfig.AD_NATIVE)
+        AdLoader.Builder(Ads.adContextFor(context), BuildConfig.AD_NATIVE)
             .forNativeAd { ad ->
                 ads.put(slot, ad to System.currentTimeMillis())?.first?.destroy()
                 failed.remove(slot)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4
+- Unity Ads added through AdMob mediation (bidding) for banner, interstitial, rewarded and native
+- Google Mobile Ads SDK updated to 25.5.0
+
 ## 1.0.3
 - Enhance needs internet: "You're offline" screen with Refresh, and a red strip on the home screen
 
