@@ -77,4 +77,50 @@ class ImageMathTest {
         assertEquals(0f, m[0], 0f)
         assertEquals(1f, m[256 * 512 + 256], 0f)
     }
+
+    private fun rgb(r: Int, g: Int, b: Int) = (255 shl 24) or (r shl 16) or (g shl 8) or b
+
+    @Test
+    fun toneStretchesDullPhotoButKeepsGoodOne() {
+        val dull = IntArray(1000) { i -> val v = 70 + (i % 100); rgb(v, v, v) } // 70..169: flat, grey
+        val t = ImageMath.tone(dull)
+        val dark = ImageMath.applyTone(rgb(70, 70, 70), t) and 255
+        val light = ImageMath.applyTone(rgb(169, 169, 169), t) and 255
+        assertTrue("dark gets darker: $dark", dark < 50)
+        assertTrue("light gets lighter: $light", light > 180)
+        val good = IntArray(256) { rgb(it, it, it) }
+        val g = ImageMath.tone(good)
+        for (v in listOf(0, 128, 255)) assertEquals(v.toFloat(), (ImageMath.applyTone(rgb(v, v, v), g) and 255).toFloat(), 3f)
+    }
+
+    @Test
+    fun hdLookInStripsMatchesWholeImage() {
+        val w = 120; val h = 300
+        val rnd = java.util.Random(1)
+        val px = IntArray(w * h) { i -> val v = ((i % w) * 2 + (i / w) + rnd.nextInt(30)).coerceIn(0, 255); rgb(v, 255 - v, v / 2) }
+        val t = ImageMath.tone(px)
+        val whole = ImageMath.hdLook(px, w, h, t)
+        val ov = ImageMath.POST_OVERLAP
+        var y = 0
+        while (y < h) {
+            val y1 = minOf(h, y + 64); val a = maxOf(0, y - ov); val b = minOf(h, y1 + ov)
+            val part = ImageMath.hdLook(px.copyOfRange(a * w, b * w), w, b - a, t)
+            for (yy in y until y1) for (x in 0 until w) for (s in intArrayOf(0, 8, 16)) {
+                val d = Math.abs(((part[(yy - a) * w + x] shr s) and 255) - ((whole[yy * w + x] shr s) and 255))
+                assertTrue("seam at $x,$yy: $d", d <= 2)
+            }
+            y = y1
+        }
+    }
+
+    @Test
+    fun hdLookSharpensEdges() {
+        val w = 60; val h = 60
+        val px = IntArray(w * h) { i -> if (i % w < 30) rgb(100, 100, 100) else rgb(150, 150, 150) }
+        val t = ImageMath.Tone(IntArray(256) { it }, 0f)
+        val out = ImageMath.hdLook(px, w, h, t)
+        val row = 30 * w
+        assertTrue("dark side of edge darker", (out[row + 29] and 255) < 100)
+        assertTrue("light side of edge lighter", (out[row + 30] and 255) > 150)
+    }
 }

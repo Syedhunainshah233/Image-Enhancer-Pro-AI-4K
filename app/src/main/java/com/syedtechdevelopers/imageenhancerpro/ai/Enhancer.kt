@@ -36,7 +36,8 @@ class MissingModelsException : Exception("AI files are missing")
  * On-device enhancer:
  *  1. ML Kit finds faces (5 points each).
  *  2. Real-ESRGAN x2plus sharpens the whole photo (body, clothes, background) and doubles its size,
- *     in tiles (1–3 passes), then it is resized to a 4096 px long side.
+ *     in tiles (1–3 passes); then the "HD look" (auto levels, vibrance, clarity, sharpening) is applied
+ *     to the whole photo and it is resized to a 4096 px long side.
  *  3. GFPGAN v1.4 rebuilds every face at 512×512 and it is blended back with a soft mask.
  * Everything runs on the phone; the photo never leaves the device.
  */
@@ -109,6 +110,13 @@ class Enhancer(private val context: Context) {
             esr.close()
         }
 
+        // HD look on the whole photo (body, clothes, background): colours, local contrast, sharpness.
+        progress(0.05f + srShare * 0.98f, Stage.Upscale)
+        val tone = toneOf(src)
+        val hd = hdLook(cur, tone)
+        if (cur !== src) cur.recycle()
+        cur = hd
+
         val (fw, fh) = ImageMath.scaledSize(cur.width, cur.height, ImageMath.TARGET_LONG)
         var result = cur
         if (fw != cur.width || fh != cur.height) {
@@ -119,7 +127,7 @@ class Enhancer(private val context: Context) {
 
         if (faces.isNotEmpty()) {
             progress(0.05f + srShare, Stage.Restore)
-            restoreFaces(src, result, faces) { i ->
+            restoreFaces(src, result, faces, tone) { i ->
                 progress(0.05f + srShare + (0.93f - 0.05f - srShare) * (i + 1) / faces.size, Stage.Restore)
             }
         }
@@ -210,7 +218,36 @@ class Enhancer(private val context: Context) {
         }
     }
 
-    private suspend fun restoreFaces(src: Bitmap, result: Bitmap, faces: List<FloatArray>, onFace: (Int) -> Unit) {
+    /** Tone settings from a small copy of the photo. */
+    private fun toneOf(src: Bitmap): ImageMath.Tone {
+        val s = 256f / max(src.width, src.height)
+        val small = if (s < 1f) Bitmap.createScaledBitmap(src, max(1, (src.width * s).toInt()), max(1, (src.height * s).toInt()), true) else src
+        val px = IntArray(small.width * small.height)
+        small.getPixels(px, 0, small.width, 0, 0, small.width, small.height)
+        if (small !== src) small.recycle()
+        return ImageMath.tone(px)
+    }
+
+    /** Runs [ImageMath.hdLook] over the image in strips of rows (low memory, no seams). */
+    private suspend fun hdLook(img: Bitmap, tone: ImageMath.Tone): Bitmap {
+        val w = img.width; val h = img.height
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val ov = ImageMath.POST_OVERLAP
+        var y = 0
+        while (y < h) {
+            coroutineContext.ensureActive()
+            val y1 = minOf(h, y + STRIP)
+            val a = maxOf(0, y - ov); val b = minOf(h, y1 + ov)
+            val px = IntArray(w * (b - a))
+            img.getPixels(px, 0, w, 0, a, w, b - a)
+            val done = ImageMath.hdLook(px, w, b - a, tone)
+            out.setPixels(done, (y - a) * w, w, 0, y, w, y1 - y)
+            y = y1
+        }
+        return out
+    }
+
+    private suspend fun restoreFaces(src: Bitmap, result: Bitmap, faces: List<FloatArray>, tone: ImageMath.Tone, onFace: (Int) -> Unit) {
         val size = ImageMath.FACE
         val mask = ImageMath.faceMask()
         val scale = result.width.toFloat() / src.width
@@ -229,7 +266,7 @@ class Enhancer(private val context: Context) {
                         shader = BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(m) }
                     },
                 )
-                val restored = runFace(gfp, crop, mask)
+                val restored = runFace(gfp, crop, mask, tone)
                 crop.recycle()
                 val inv = Matrix()
                 if (m.invert(inv)) {
@@ -244,7 +281,7 @@ class Enhancer(private val context: Context) {
         }
     }
 
-    private fun runFace(session: OrtSession, crop: Bitmap, mask: FloatArray): Bitmap {
+    private fun runFace(session: OrtSession, crop: Bitmap, mask: FloatArray, tone: ImageMath.Tone): Bitmap {
         val size = ImageMath.FACE
         val plane = size * size
         val px = IntArray(plane)
@@ -261,7 +298,8 @@ class Enhancer(private val context: Context) {
             session.run(mapOf("input" to tensor)).use { res ->
                 val o = (res.get(0) as OnnxTensor).floatBuffer
                 for (i in 0 until plane) {
-                    out[i] = argb(o.get(i), o.get(plane + i), o.get(2 * plane + i), (mask[i] * 255f + 0.5f).toInt())
+                    // same colours/contrast as the rest of the photo, so the face blends in
+                    out[i] = ImageMath.applyTone(argb(o.get(i), o.get(plane + i), o.get(2 * plane + i), (mask[i] * 255f + 0.5f).toInt()), tone)
                 }
             }
         }
@@ -273,6 +311,7 @@ class Enhancer(private val context: Context) {
         private const val S = ImageMath.SCALE
         const val GFPGAN = "gfpgan_v14.onnx"
         const val MAX_FACES = 8
+        private const val STRIP = 128
 
         private fun c(v: Float): Int = (v * 255f + 0.5f).toInt().coerceIn(0, 255)
         private fun argb(r: Float, g: Float, b: Float, a: Int): Int =

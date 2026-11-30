@@ -5,7 +5,7 @@ low-quality photo into a sharp 4K image. The AI runs **on the phone** (no server
 
 - Repo: https://github.com/Syedhunainshah233/Image-Enhancer-Pro-AI-4K
 - Package: `com.syedtechdevelopers.imageenhancerpro`
-- Current version: **1.0.4** (versionCode 5) – bump both in `app/build.gradle.kts` for every Play upload
+- Current version: **1.0.5** (versionCode 6) – bump both in `app/build.gradle.kts` for every Play upload
 - Play Store name: `Image Enhancer Pro – AI 4K` · Category: Photography · Target audience: 18+
 - Contact email (Play listing, privacy policy): syedhunainshah120@gmail.com
 - Play Console + AdMob login: syedhunainshah778896543@gmail.com
@@ -37,8 +37,12 @@ low-quality photo into a sharp 4K image. The AI runs **on the phone** (no server
 3. **Real-ESRGAN x2plus** (ONNX Runtime) sharpens the whole photo in 192 px tiles with 16 px padding,
    1–3 x2 passes (`ImageMath.passPlan`, even sizes, max 1024 px input per pass), then resized so the long
    side is **4096 px**. (x4v3 was used before 1.0.2 – too weak on body/clothes.)
-4. **GFPGAN v1.4** restores each face at 512×512 (similarity transform to the FFHQ template), pasted back
-   with a soft square mask.
+4. **HD look** (since 1.0.5, `ImageMath.tone/hdLook`, run in 128-row strips with 40 rows overlap): auto levels
+   (0.5 %/99.5 % luminance, lo ≤ 40, hi ≥ 215), vibrance 0.25, clarity 0.25 (blur r≈11), sharpen 0.8 (r=1,
+   noise threshold 2) on the whole x2 output before the resize to 4096. Added because users saw no
+   before/after difference: x2plus alone barely changes normal photos (big photos are worked at 1024 px).
+5. **GFPGAN v1.4** restores each face at 512×512 (similarity transform to the FFHQ template), pasted back
+   with a soft square mask; the same tone (levels + vibrance) is applied to the face so it matches.
 - Speed: ~1–2.5 min per photo on an emulator; depends on phone.
 - Models (≈205 MB) ship in the **install-time asset pack** `:models` (not in git). They are built by
   `tools/export_models.py` from the official weights (Real-ESRGAN BSD-3, GFPGAN Apache-2.0); big weights are

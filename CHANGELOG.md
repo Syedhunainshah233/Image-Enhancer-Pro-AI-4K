@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5
+- Whole photo now looks HD, not only faces: auto levels, vibrance, clarity (local contrast) and sharpening
+  on body, clothes and background after the AI upscale
+- Restored faces get the same colours as the rest of the photo
+
 ## 1.0.4
 - Unity Ads added through AdMob mediation (bidding) for banner, interstitial, rewarded and native
 - Google Mobile Ads SDK updated to 25.5.0, Kotlin 2.3.0

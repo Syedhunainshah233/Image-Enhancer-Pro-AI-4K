@@ -72,6 +72,22 @@ class DeviceTests {
         save("small_after.jpg", out)
     }
 
+    /** Normal phone-size photo (the common case): whole photo gets the AI + HD look, time logged. */
+    @Test
+    fun enhanceBigPhoto() = runBlocking {
+        val e = Enhancer(ctx)
+        val src = scene(2000, 1500)
+        save("big_before.jpg", src)
+        val t = SystemClock.elapsedRealtime()
+        val out = e.enhance(src) { _, _ -> }
+        android.util.Log.i("DeviceTests", "big photo 2000x1500: ${SystemClock.elapsedRealtime() - t} ms")
+        assertEquals(4096, out.width)
+        assertEquals(3072, out.height)
+        assertTrue("colours kept", abs(mean(out) - mean(src)) < 25f)
+        save("big_after.jpg", out)
+        out.recycle()
+    }
+
     /** Blurry portrait (NASA public-domain photo): normal, mirrored selfie and sideways. */
     @Test
     fun enhanceFacePhoto() = runBlocking {

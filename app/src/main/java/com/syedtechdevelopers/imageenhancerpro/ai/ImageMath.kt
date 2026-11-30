@@ -131,4 +131,100 @@ object ImageMath {
         }
         return m
     }
+
+    // ---------- "HD look": tone + local contrast + sharpening for the whole photo ----------
+
+    /** Colour/contrast settings worked out once from the user's photo. */
+    class Tone(val lut: IntArray, val vibrance: Float)
+
+    /**
+     * Auto levels: the darkest 0.5 % of the photo becomes black and the brightest 0.5 % white
+     * (never stretched more than needed, so good photos stay natural), plus a gentle vibrance boost.
+     */
+    fun tone(px: IntArray, vibrance: Float = 0.25f): Tone {
+        val hist = IntArray(256)
+        for (p in px) hist[(((p shr 16) and 255) + ((p shr 8) and 255) + (p and 255)) / 3]++
+        val n = px.size.coerceAtLeast(1)
+        var acc = 0; var lo = 0
+        while (lo < 255 && acc + hist[lo] <= n * 0.005) { acc += hist[lo]; lo++ }
+        acc = 0; var hi = 255
+        while (hi > 0 && acc + hist[hi] <= n * 0.005) { acc += hist[hi]; hi-- }
+        lo = min(lo, 40); hi = max(hi, 215)
+        val lut = IntArray(256) { v -> ((v - lo) * 255f / (hi - lo) + 0.5f).toInt().coerceIn(0, 255) }
+        return Tone(lut, vibrance)
+    }
+
+    /** Levels + vibrance on one pixel (no neighbours needed). */
+    fun applyTone(p: Int, t: Tone): Int {
+        val r = t.lut[(p shr 16) and 255].toFloat()
+        val g = t.lut[(p shr 8) and 255].toFloat()
+        val b = t.lut[p and 255].toFloat()
+        val mx = max(r, max(g, b)); val mn = min(r, min(g, b))
+        val f = 1f + t.vibrance * (1f - (mx - mn) / 255f) // dull colours get more boost than vivid ones
+        val l = (r + g + b) / 3f
+        return (p and -0x1000000) or (clamp(l + (r - l) * f) shl 16) or (clamp(l + (g - l) * f) shl 8) or clamp(l + (b - l) * f)
+    }
+
+    private fun clamp(v: Float): Int = (v + 0.5f).toInt().coerceIn(0, 255)
+
+    /** Rows of context each strip needs above and below, so strips join without seams. */
+    const val POST_OVERLAP = 40
+    private const val CLARITY_R = 11
+    private const val SHARP_R = 1
+
+    /**
+     * Tone, then clarity (local contrast, makes clothes/hair/background "pop"), then sharpening.
+     * Works on a strip of rows [px] (w×h); rows closer than [POST_OVERLAP] to the strip's cut edges
+     * are only context. Returns the processed strip.
+     */
+    fun hdLook(px: IntArray, w: Int, h: Int, t: Tone, clarity: Float = 0.25f, sharpen: Float = 0.8f): IntArray {
+        val n = w * h
+        val ch = Array(3) { FloatArray(n) }
+        for (i in 0 until n) {
+            val p = applyTone(px[i], t)
+            ch[0][i] = ((p shr 16) and 255).toFloat(); ch[1][i] = ((p shr 8) and 255).toFloat(); ch[2][i] = (p and 255).toFloat()
+        }
+        val tmp = FloatArray(n); val bl = FloatArray(n)
+        for (c in ch) {
+            gauss(c, bl, tmp, w, h, CLARITY_R)
+            for (i in 0 until n) c[i] += clarity * (c[i] - bl[i])
+            gauss(c, bl, tmp, w, h, SHARP_R)
+            for (i in 0 until n) {
+                val d = c[i] - bl[i]
+                c[i] += sharpen * (if (d > 2f || d < -2f) d else 0f) // small differences = noise, left alone
+            }
+        }
+        return IntArray(n) { i -> (px[i] and -0x1000000) or (clamp(ch[0][i]) shl 16) or (clamp(ch[1][i]) shl 8) or clamp(ch[2][i]) }
+    }
+
+    /** Gaussian-like blur: three box blurs of radius [r] each way. */
+    private fun gauss(src: FloatArray, dst: FloatArray, tmp: FloatArray, w: Int, h: Int, r: Int) {
+        System.arraycopy(src, 0, dst, 0, src.size)
+        repeat(3) { boxH(dst, tmp, w, h, r); boxV(tmp, dst, w, h, r) }
+    }
+
+    private fun boxH(s: FloatArray, d: FloatArray, w: Int, h: Int, r: Int) {
+        val k = 2 * r + 1
+        for (y in 0 until h) {
+            val o = y * w
+            var sum = 0f
+            for (i in -r..r) sum += s[o + i.coerceIn(0, w - 1)]
+            for (x in 0 until w) {
+                d[o + x] = sum / k
+                sum += s[o + (x + r + 1).coerceAtMost(w - 1)] - s[o + (x - r).coerceAtLeast(0)]
+            }
+        }
+    }
+
+    private fun boxV(s: FloatArray, d: FloatArray, w: Int, h: Int, r: Int) {
+        val k = 2 * r + 1
+        for (x in 0 until w) {
+            var sum = 0f
+            for (i in -r..r) sum += s[i.coerceIn(0, h - 1) * w + x]
+            for (y in 0 until h) {
+                d[y * w + x] = sum / k
+                sum += s[(y + r + 1).coerceAtMost(h - 1) * w + x] - s[(y - r).coerceAtLeast(0) * w + x]
+            }
+        }
+    }
 }
