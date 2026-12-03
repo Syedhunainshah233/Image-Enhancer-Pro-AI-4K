@@ -44,12 +44,9 @@ import com.syedtechdevelopers.imageenhancerpro.ui.HomeScreen
 import com.syedtechdevelopers.imageenhancerpro.ui.InfoDialog
 import com.syedtechdevelopers.imageenhancerpro.ui.OfflineDialog
 import com.syedtechdevelopers.imageenhancerpro.ui.ResultScreen
-import com.syedtechdevelopers.imageenhancerpro.ui.SaveDialog
 import com.syedtechdevelopers.imageenhancerpro.ui.StopDialog
-import com.syedtechdevelopers.imageenhancerpro.ui.UnlockDialog
 import com.syedtechdevelopers.imageenhancerpro.ui.WorkingScreen
 import com.syedtechdevelopers.imageenhancerpro.ui.findActivity
-import kotlinx.coroutines.delay
 
 const val PRIVACY_URL = "https://syedhunainshah233.github.io/image-enhancer-pro/privacy.html"
 
@@ -71,19 +68,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // App open ad on launch, or when the user really comes back (not on rotation / dark-mode switch).
-        if (coldStart || wentToBackground) Ads.onAppStart(this, coldStart)
+        // App open ad only when the app is launched (not every time the user comes back).
+        if (coldStart) Ads.onAppStart(this, true)
         coldStart = false
-        wentToBackground = false
-    }
-
-    override fun onStop() {
-        super.onStop()
-        if (!isChangingConfigurations) wentToBackground = true
-    }
-
-    companion object {
-        private var wentToBackground = false
     }
 }
 
@@ -105,7 +92,6 @@ fun App(vm: AppViewModel) {
         if (ok) vm.save(pendingSave) else vm.message = "Allow storage access to save photos"
     }
     val save: (Int) -> Unit = { long ->
-        vm.showSave = false
         if (Build.VERSION.SDK_INT < 29 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -120,10 +106,10 @@ fun App(vm: AppViewModel) {
     val enhance = {
         if (!vm.net.refresh()) {
             vm.showOffline = true // no internet → no enhance
-        } else if (!vm.limits.canEnhance) {
-            vm.showUnlock = true
+        } else if (!vm.adSchedule.adDue) {
+            vm.startEnhance() // 4 of every 5 enhances start straight away
         } else {
-            // The enhance starts only after the rewarded ad is watched to the end.
+            // Every 5th enhance starts after the rewarded ad is watched to the end.
             vm.waitingForAd = true
             Ads.gateRewarded(
                 activity,
@@ -134,46 +120,16 @@ fun App(vm: AppViewModel) {
         }
     }
 
-    val watchUnlockAd: () -> Unit = watchUnlockAd@{
-        if (!vm.net.refresh()) {
-            vm.showOffline = true
-            return@watchUnlockAd
-        }
-        vm.waitingForAd = true
-        Ads.showRewarded(
-            activity,
-            onReward = { if (vm.limits.adWatched()) vm.message = "⚡ Unlimited unlocked for 1 hour!" },
-            onFailed = { vm.waitingForAd = false; vm.message = "No ad available right now. Please try again in a moment." },
-            onClosed = { vm.waitingForAd = false },
-        )
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            vm.limits.tick(); delay(1_000)
-        }
-    }
     LaunchedEffect(vm.message) {
         vm.message?.let { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show(); vm.message = null }
     }
 
     BackHandler(enabled = vm.screen != Screen.Home) {
-        if (vm.screen == Screen.Working) vm.showStop = true else Ads.showInterstitial(activity) { vm.screen = Screen.Home }
+        if (vm.screen == Screen.Working) vm.showStop = true else vm.screen = Screen.Home
     }
 
     if (vm.showStop && vm.screen == Screen.Working) StopDialog(vm)
     if (vm.showOffline) OfflineDialog(vm)
-    if (vm.showUnlock) UnlockDialog(vm, onWatch = watchUnlockAd)
-    if (vm.showSave) {
-        SaveDialog(
-            vm,
-            onSave4k = {
-                vm.showSave = false
-                Ads.showRewardedInterstitial(activity, onNotEarned = { save(2048) }) { save(4096) }
-            },
-            onSaveHd = { save(2048) },
-        )
-    }
     if (vm.showInfo) {
         InfoDialog(
             vm, BuildConfig.VERSION_NAME,
@@ -193,18 +149,18 @@ fun App(vm: AppViewModel) {
                     label = "screen",
                 ) { s ->
                     when (s) {
-                        Screen.Home -> HomeScreen(vm, onPick = pick, onEnhance = enhance, onUnlock = { vm.showUnlock = true })
+                        Screen.Home -> HomeScreen(vm, onPick = pick, onEnhance = enhance)
                         Screen.Working -> WorkingScreen(vm)
                         Screen.Result -> ResultScreen(
                             vm,
-                            onSave = { vm.showSave = true },
+                            onSave = { save(4096) }, // always full 4K, no ad
                             onShare = {
                                 vm.result?.let { img ->
                                     Ads.suppressNextReturn()
                                     runCatching { ctx.startActivity(ImageIO.shareIntent(ctx, img)) }
                                 }
                             },
-                            onNew = { Ads.showInterstitial(activity) { vm.clearPhoto(); pick() } },
+                            onNew = { vm.clearPhoto(); pick() },
                         )
                     }
                 }
@@ -212,7 +168,7 @@ fun App(vm: AppViewModel) {
             // Bottom ads section
             BannerAd()
         }
-        if (vm.waitingForAd && !vm.showUnlock) AdLoadingOverlay()
+        if (vm.waitingForAd) AdLoadingOverlay()
     }
 }
 

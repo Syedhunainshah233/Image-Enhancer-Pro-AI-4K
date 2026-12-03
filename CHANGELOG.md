@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6
+- Unlimited enhancing: daily limit and "watch 5 ads = 1 hour" removed
+- Only 1 ad for every 5 enhances (rewarded, on the 5th, 10th, 15th …)
+- Fewer ads: one native ad on home and loading, banner at the bottom, none on the result screen
+- Save is always full 4K with no ad; no interstitials; app open ad only on launch
+
 ## 1.0.5
 - Whole photo now looks HD, not only faces: auto levels, vibrance, clarity (local contrast) and sharpening
   on body, clothes and background after the AI upscale

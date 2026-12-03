@@ -15,7 +15,7 @@ import com.syedtechdevelopers.imageenhancerpro.ai.Enhancer
 import com.syedtechdevelopers.imageenhancerpro.ai.ImageIO
 import com.syedtechdevelopers.imageenhancerpro.ai.MissingModelsException
 import com.syedtechdevelopers.imageenhancerpro.ai.Stage
-import com.syedtechdevelopers.imageenhancerpro.data.Limits
+import com.syedtechdevelopers.imageenhancerpro.data.AdSchedule
 import com.syedtechdevelopers.imageenhancerpro.data.Net
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,7 +26,7 @@ import kotlin.coroutines.cancellation.CancellationException
 enum class Screen { Home, Working, Result }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
-    val limits = Limits(app)
+    val adSchedule = AdSchedule(app)
     val net = Net(app)
     private val enhancer by lazy { Enhancer(app) }
 
@@ -44,8 +44,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var progress by mutableFloatStateOf(0f)
     var stage by mutableStateOf(Stage.Preparing)
 
-    var showUnlock by mutableStateOf(false)
-    var showSave by mutableStateOf(false)
     var showInfo by mutableStateOf(false)
     var showStop by mutableStateOf(false)
     var showOffline by mutableStateOf(false)
@@ -98,7 +96,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             message = "AI files are missing. Please install the app from Google Play."
             return
         }
-        limits.useEnhance()
+        adSchedule.counted()
         progress = 0f
         stage = Stage.Preparing
         screen = Screen.Working

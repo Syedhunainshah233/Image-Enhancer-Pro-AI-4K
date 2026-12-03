@@ -119,10 +119,10 @@ object Ads {
                 MobileAds.initialize(ctx) {
                     main.post {
                         ready = true
-                        loadInterstitial(ctx)
+                        // Only the formats the app shows: app open (launch) + rewarded (every 5th enhance).
+                        // Banner and native load where they are shown.
                         loadAppOpen(ctx)
                         loadRewarded(ctx)
-                        loadRewardedInterstitial(ctx)
                     }
                 }
             }.onFailure { main.post { releaseSplash() } }

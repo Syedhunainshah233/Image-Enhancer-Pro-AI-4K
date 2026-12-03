@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.syedtechdevelopers.imageenhancerpro.AppViewModel
-import com.syedtechdevelopers.imageenhancerpro.ads.BannerAd
 import com.syedtechdevelopers.imageenhancerpro.ads.NativeAdCard
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
@@ -82,9 +81,7 @@ fun WorkingScreen(vm: AppViewModel) {
     val glow by spin.animateFloat(0.35f, 0.9f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "glow")
 
     Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // Top ads section: banner + native box
-        Spacer(Modifier.height(6.dp))
-        BannerAd()
+        // One native ad while waiting (+ the banner under every screen)
         Spacer(Modifier.height(6.dp))
         NativeAdCard(Modifier.padding(horizontal = 16.dp), slot = "work")
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -151,9 +148,6 @@ fun WorkingScreen(vm: AppViewModel) {
             )
         }
         }
-        // Bottom ads section: native box (+ the banner under every screen)
-        NativeAdCard(Modifier.padding(horizontal = 16.dp), slot = "work_bottom")
-        Spacer(Modifier.height(6.dp))
     }
 }
 
@@ -172,8 +166,7 @@ fun ResultScreen(vm: AppViewModel, onSave: () -> Unit, onShare: () -> Unit, onNe
             }
             Pill("AI 4K", C.gold)
         }
-        NativeAdCard(Modifier.padding(horizontal = 16.dp), slot = "result")
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(4.dp))
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
             if (before != null && after != null) BeforeAfter(before, after)
         }

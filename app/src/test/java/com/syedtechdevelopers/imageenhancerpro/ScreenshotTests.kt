@@ -27,7 +27,7 @@ class ScreenshotTests {
 
     @After
     fun clearPrefs() {
-        rule.activity.getSharedPreferences("limits", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        rule.activity.getSharedPreferences("ad_schedule", android.content.Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     private fun shot(name: String) {
@@ -68,14 +68,7 @@ class ScreenshotTests {
         rule.runOnUiThread { vm.showStop = false }
         rule.runOnUiThread { vm.setResult(scene(3072, 4096, sharp = true)) }
         shot("04_result")
-        rule.runOnUiThread { vm.showSave = true }
-        shot("05_save_dialog")
-        rule.runOnUiThread { vm.showSave = false; repeat(5) { vm.limits.useEnhance() }; vm.screen = Screen.Home; vm.showUnlock = true }
-        shot("06_limit_dialog")
-        rule.runOnUiThread { repeat(2) { vm.limits.adWatched() } }
-        shot("07_limit_2_of_5")
-        rule.runOnUiThread { repeat(3) { vm.limits.adWatched() }; vm.showUnlock = false }
-        shot("08_home_unlimited")
+        rule.runOnUiThread { vm.screen = Screen.Home }
         rule.runOnUiThread { vm.showInfo = true }
         shot("09_info")
         rule.runOnUiThread { vm.showInfo = false; vm.net.online = false }

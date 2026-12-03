@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.syedtechdevelopers.imageenhancerpro.AppViewModel
-import com.syedtechdevelopers.imageenhancerpro.data.Limits
 
 @Composable
 private fun DialogCard(onDismiss: () -> Unit, content: @Composable () -> Unit) {
@@ -52,85 +51,6 @@ private fun TextLink(text: String, onClick: () -> Unit) {
         text, color = C.muted, fontSize = 15.sp, fontWeight = FontWeight.Bold,
         modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
     )
-}
-
-/** Daily limit used: watch 5 rewarded ads → 1 hour unlimited. */
-@Composable
-fun UnlockDialog(vm: AppViewModel, onWatch: () -> Unit) {
-    val l = vm.limits
-    DialogCard({ vm.showUnlock = false }) {
-        if (l.unlocked) {
-            Text("⚡", fontSize = 44.sp)
-            Text("Unlimited is ON", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            Spacer(Modifier.height(6.dp))
-            Text("Enhance as many photos as you like.\nEnds in ${Limits.format(l.unlockLeftMs)}", color = C.muted, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(18.dp))
-            GradientButton("Let's go!", onClick = { vm.showUnlock = false })
-        } else {
-            LockedContent(vm, onWatch)
-        }
-    }
-}
-
-@Composable
-private fun LockedContent(vm: AppViewModel, onWatch: () -> Unit) {
-    val l = vm.limits
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(if (l.freeLeft == 0) "🔒" else "⚡", fontSize = 44.sp)
-        Text(
-            if (l.freeLeft == 0) "Daily free limit used" else "Get 1 hour UNLIMITED",
-            fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Watch ${Limits.ADS_TO_UNLOCK} short ads to unlock 1 hour of unlimited 4K enhancing. 100% free, no payment.",
-            color = C.muted, textAlign = TextAlign.Center, fontSize = 14.sp,
-        )
-        Spacer(Modifier.height(18.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            repeat(Limits.ADS_TO_UNLOCK) { i ->
-                val done = i < l.adsWatched
-                Box(
-                    Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(if (done) C.grad else androidx.compose.ui.graphics.SolidColor(C.card2)),
-                    contentAlignment = Alignment.Center,
-                ) { Text(if (done) "✓" else "${i + 1}", fontWeight = FontWeight.Bold, color = if (done) C.text else C.muted) }
-            }
-        }
-        Spacer(Modifier.height(18.dp))
-        GradientButton(
-            if (vm.waitingForAd) "Loading ad…" else "▶  Watch Ad (${l.adsWatched + 1}/${Limits.ADS_TO_UNLOCK})",
-            enabled = !vm.waitingForAd,
-            onClick = onWatch,
-        )
-        Spacer(Modifier.height(10.dp))
-        if (l.freeLeft == 0 && l.resetLeftMs > 0) {
-            Text("Free enhances come back in ${Limits.format(l.resetLeftMs)}", color = C.muted, fontSize = 13.sp)
-        } else {
-            Text("You still have ${l.freeLeft} free enhances today", color = C.muted, fontSize = 13.sp)
-        }
-        Spacer(Modifier.height(4.dp))
-        TextLink("Close") { vm.showUnlock = false }
-    }
-}
-
-/** Intro screen for the rewarded interstitial (required by AdMob): user can watch or skip. */
-@Composable
-fun SaveDialog(vm: AppViewModel, onSave4k: () -> Unit, onSaveHd: () -> Unit) {
-    DialogCard({ vm.showSave = false }) {
-        Text("⬇", fontSize = 40.sp)
-        Text("Save your photo", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        Spacer(Modifier.height(6.dp))
-        Text("Watch a short ad to save in full 4K Ultra HD, or save in HD now.", color = C.muted, textAlign = TextAlign.Center, fontSize = 14.sp)
-        Spacer(Modifier.height(18.dp))
-        GradientButton("▶  Save 4K Ultra HD", brush = C.gold2, textColor = C.bg, onClick = onSave4k)
-        Spacer(Modifier.height(10.dp))
-        OutlineButton("Save HD (2K) – no ad", Modifier.fillMaxWidth(), onClick = onSaveHd)
-        Spacer(Modifier.height(4.dp))
-        TextLink("Cancel") { vm.showSave = false }
-    }
 }
 
 @Composable

@@ -135,7 +135,6 @@ class DeviceTests {
             assertTrue("enhance finished in the app", done)
             SystemClock.sleep(4_000)
             screenshot("app_4_result.jpg")
-            sc.onActivity { it.vm.limits.tick() }
         }
     }
 }

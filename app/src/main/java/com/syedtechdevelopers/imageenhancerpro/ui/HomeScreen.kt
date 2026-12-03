@@ -42,9 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.syedtechdevelopers.imageenhancerpro.AppViewModel
 import com.syedtechdevelopers.imageenhancerpro.R
-import com.syedtechdevelopers.imageenhancerpro.ads.BannerAd
 import com.syedtechdevelopers.imageenhancerpro.ads.NativeAdCard
-import com.syedtechdevelopers.imageenhancerpro.data.Limits
 
 @Composable
 fun TopBar(vm: AppViewModel) {
@@ -77,53 +75,13 @@ fun TopBar(vm: AppViewModel) {
     }
 }
 
-/** Free / PRO status with the live 24 h and 1 h timers. */
 @Composable
-fun StatusRow(vm: AppViewModel, onUnlock: () -> Unit) {
-    val l = vm.limits
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(C.card)
-            .clickable(onClick = onUnlock)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (l.unlocked) {
-            Text("⚡", fontSize = 18.sp)
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Text("UNLIMITED active", color = C.gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text("Ends in ${Limits.format(l.unlockLeftMs)}", color = C.muted, fontSize = 12.sp)
-            }
-        } else {
-            Text("🎁", fontSize = 18.sp)
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Free: ${l.freeLeft}/${Limits.FREE_PER_DAY} enhances left", color = C.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text(
-                    if (l.resetLeftMs > 0) "Resets in ${Limits.format(l.resetLeftMs)}" else "Resets every 24 hours",
-                    color = C.muted, fontSize = 12.sp,
-                )
-            }
-            Pill("⚡ 1h FREE", C.gold)
-        }
-    }
-}
-
-@Composable
-fun HomeScreen(vm: AppViewModel, onPick: () -> Unit, onEnhance: () -> Unit, onUnlock: () -> Unit) {
+fun HomeScreen(vm: AppViewModel, onPick: () -> Unit, onEnhance: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TopBar(vm)
-        // Top ads section: banner + native box
-        BannerAd()
-        Spacer(Modifier.height(6.dp))
+        // One native ad on this screen (+ the banner under every screen)
         NativeAdCard(Modifier.padding(horizontal = 16.dp), slot = "home")
-        Spacer(Modifier.height(8.dp))
-        StatusRow(vm, onUnlock)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         Box(
             Modifier
                 .weight(1f)
@@ -175,10 +133,7 @@ fun HomeScreen(vm: AppViewModel, onPick: () -> Unit, onEnhance: () -> Unit, onUn
             Modifier.padding(horizontal = 16.dp),
             onClick = { if (vm.sourcePreview == null) onPick() else onEnhance() },
         )
-        // Bottom ads section: native box (+ the banner under every screen), kept apart from the button
-        Spacer(Modifier.height(14.dp))
-        NativeAdCard(Modifier.padding(horizontal = 16.dp), slot = "home_bottom")
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(12.dp))
     }
 }
 

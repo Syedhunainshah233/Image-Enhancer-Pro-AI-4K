@@ -5,7 +5,7 @@ low-quality photo into a sharp 4K image. The AI runs **on the phone** (no server
 
 - Repo: https://github.com/Syedhunainshah233/Image-Enhancer-Pro-AI-4K
 - Package: `com.syedtechdevelopers.imageenhancerpro`
-- Current version: **1.0.5** (versionCode 6) – bump both in `app/build.gradle.kts` for every Play upload
+- Current version: **1.0.6** (versionCode 7) – bump both in `app/build.gradle.kts` for every Play upload
 - Play Store name: `Image Enhancer Pro – AI 4K` · Category: Photography · Target audience: 18+
 - Contact email (Play listing, privacy policy): syedhunainshah120@gmail.com
 - Play Console + AdMob login: syedhunainshah778896543@gmail.com
@@ -16,15 +16,14 @@ low-quality photo into a sharp 4K image. The AI runs **on the phone** (no server
 
 ## Features
 - Home: pick photo (Android photo picker, no permission) → **Enhance** → progress screen → result with
-  Before/After slider → Save (4K with rewarded-interstitial ad, or HD 2K without ad) / Share.
-- Every Enhance starts only after a **rewarded ad is watched to the end**. If no ad is available
-  (no fill / ad fails) it still enhances after max 8 s, so the app never gets stuck.
+  Before/After slider → Save (always 4K, no ad) / Share.
+- **Unlimited enhancing, 1 ad per 5 enhances** (since 1.0.6, owner: "ads kam karo, easy to use"):
+  `data/AdSchedule.kt` counts enhances; the 5th, 10th, 15th … start only after a **rewarded ad is watched
+  to the end**, the others start straight away. If no ad is available it still enhances after max 8 s.
 - **Internet required to enhance**: offline → red "No internet connection" strip on home + "You're offline"
   dialog with **Refresh** (`data/Net.kt`, live NetworkCallback, needs VALIDATED internet).
-- Limits (`data/Limits.kt`): **5 free enhances per 24 h** (window starts at first enhance, live countdown).
-  When used up: **watch 5 rewarded ads → 1 hour unlimited** (each enhance still shows an ad).
-  Timers run on `elapsedRealtime`, so changing the phone clock does not cheat them. Clearing app data
-  resets the counter (accepted by the owner – every enhance needs an ad anyway).
+- The old 5-per-day limit and "watch 5 ads → 1 hour unlimited" (`Limits.kt`, Unlock/Save dialogs) were
+  removed in 1.0.6.
 - Loading screen: spinner + % + progress bar, "⚠️ Do not close the app" warning, screen kept on,
   Back/Cancel asks "Stop enhancing?" first.
 - All UI text is English. Theme from the logo: dark night bg, neon pink/purple/blue, gold.
@@ -54,12 +53,12 @@ Debug builds use Google test IDs; release builds use the real units below.
 | Format | Real ad unit | Where |
 |---|---|---|
 | App ID | `ca-app-pub-8064134362670148~2100035717` | manifest |
-| App open | `ca-app-pub-8064134362670148/9985304130` | launch + return (≥60 s gap; not after picker/share, not on rotation) |
-| Banner | `ca-app-pub-8064134362670148/7220053344` | bottom of every screen + top of home and loading |
-| Native | `ca-app-pub-8064134362670148/7272024234` | home top/bottom, loading top/bottom, result (falls back to banner if no fill) |
-| Rewarded | `ca-app-pub-8064134362670148/3280808338` | every Enhance (must finish) + "5 ads = 1 hour" |
-| Rewarded interstitial | `ca-app-pub-8064134362670148/4534627368` | "Save 4K" (intro dialog with HD/no-ad option) |
-| Interstitial | `ca-app-pub-8064134362670148/2099075258` | "Enhance another photo" / back from result |
+| App open | `ca-app-pub-8064134362670148/9985304130` | launch only (since 1.0.6) |
+| Banner | `ca-app-pub-8064134362670148/7220053344` | bottom of every screen |
+| Native | `ca-app-pub-8064134362670148/7272024234` | one on home (top), one on loading (top); none on result (falls back to banner if no fill) |
+| Rewarded | `ca-app-pub-8064134362670148/3280808338` | every 5th Enhance (must finish) |
+| Rewarded interstitial | `ca-app-pub-8064134362670148/4534627368` | not used since 1.0.6 (code kept in Ads.kt) |
+| Interstitial | `ca-app-pub-8064134362670148/2099075258` | not used since 1.0.6 (code kept in Ads.kt) |
 
 **Unity Ads mediation** (since 1.0.4): `unity-ads` SDK + `com.google.ads.mediation:unity` adapter, bidding.
 Unity project "Image Enhancer Pro – AI 4K", Android Game ID `800459581`, Org core ID `18968557644569`.
@@ -68,8 +67,7 @@ groups). Unity needs an Activity context to load banner/interstitial/native – 
 App open + rewarded interstitial stay AdMob-only. Unity Stats API key: in the dashboard only, never in git.
 (The TubeRank SEO app has its own Unity Game ID `800456879` – don't mix them.)
 
-Owner wants many ads ("4 ads per screen" on home and loading). Risk noted to owner: AdMob may limit
-ad serving when ads outweigh content. UMP consent form is included (privacy options in the Info dialog).
+1.0.6: owner asked for fewer ads after 0-star reviews (before: "4 ads per screen", ad on every enhance). UMP consent form is included (privacy options in the Info dialog).
 After the app is live: AdMob → App settings → link Play Store app → app-ads.txt "Check for updates".
 
 ## Build & release (GitHub Actions, `.github/workflows/build.yml`)
@@ -108,7 +106,7 @@ app/src/main/java/com/syedtechdevelopers/imageenhancerpro/
   AppViewModel.kt      state, startEnhance(), save(), limits + net
   ai/                  Enhancer (ORT + ML Kit), ImageMath (pure, unit-tested), ImageIO (decode/save/share)
   ads/Ads.kt           AdMob + UMP, BannerAd, NativeAdCard, gateRewarded()
-  data/                Limits (5/day, 1 h unlock), Net (online check)
+  data/                AdSchedule (1 ad per 5 enhances), Net (online check)
   ui/                  Theme, HomeScreen, WorkScreens (loading, result, BeforeAfter), Dialogs
 app/src/test/          ImageMathTest, ScreenshotTests (Robolectric)
 app/src/androidTest/   DeviceTests (emulator, real models) + face.jpg
