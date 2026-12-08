@@ -1,0 +1,9 @@
+--------- beginning of main
+12-08 12:48:10.509  4377  4608 I DeviceTests: small photo: 214022 ms
+12-08 12:48:10.790  4377  4608 I DeviceTests: face faces found: 1
+12-08 12:49:58.797  4377  4608 I DeviceTests: face 384x384: 108007 ms
+12-08 12:49:59.490  4377  4608 I DeviceTests: face_mirror faces found: 1
+12-08 12:51:42.625  4377  4608 I DeviceTests: face_mirror 384x384: 103135 ms
+12-08 12:51:43.051  4377  4608 I DeviceTests: face_rot90 faces found: 1
+12-08 12:53:25.324  4377  4608 I DeviceTests: face_rot90 384x384: 102274 ms
+12-08 12:57:14.763  4377  4608 I DeviceTests: big photo 2000x1500: 109273 ms

@@ -1,0 +1,2 @@
+12-08 12:44:37.292   552  2016 E JobScheduler.JobStatus: App com.syedtechdevelopers.imageenhancerpro became active but still in NEVER bucket
+12-08 12:44:37.388   552  2707 E JobScheduler.JobStatus: App com.syedtechdevelopers.imageenhancerpro became active but still in NEVER bucket
