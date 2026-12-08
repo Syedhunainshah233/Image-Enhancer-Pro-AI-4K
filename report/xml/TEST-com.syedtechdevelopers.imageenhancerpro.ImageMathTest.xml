@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-08T12:41:39" hostname="ip-10-0-130-13" time="0.111">
+  <properties/>
+  <testcase name="maskIsSoftAtEdgesAndSolidInside" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.008"/>
+  <testcase name="passPlanUsesEvenSizesAndEndsNear2k" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.001"/>
+  <testcase name="facePointsAlwaysGiveUprightCrop" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.015"/>
+  <testcase name="hdLookInStripsMatchesWholeImage" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.076"/>
+  <testcase name="tilesCoverImageExactlyOnce" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.009"/>
+  <testcase name="toneStretchesDullPhotoButKeepsGoodOne" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.001"/>
+  <testcase name="similarityRecoversRotationScaleShift" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.0"/>
+  <testcase name="hdLookSharpensEdges" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

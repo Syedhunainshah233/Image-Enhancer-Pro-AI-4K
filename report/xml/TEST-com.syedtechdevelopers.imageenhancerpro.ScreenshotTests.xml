@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.syedtechdevelopers.imageenhancerpro.ScreenshotTests" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-08T12:41:40" hostname="ip-10-0-130-13" time="11.269">
+  <properties/>
+  <testcase name="storeScreens" classname="com.syedtechdevelopers.imageenhancerpro.ScreenshotTests" time="9.319"/>
+  <testcase name="screens" classname="com.syedtechdevelopers.imageenhancerpro.ScreenshotTests" time="1.95"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
