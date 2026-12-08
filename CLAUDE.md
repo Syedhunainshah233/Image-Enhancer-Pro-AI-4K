@@ -5,7 +5,7 @@ low-quality photo into a sharp 4K image. The AI runs **on the phone** (no server
 
 - Repo: https://github.com/Syedhunainshah233/Image-Enhancer-Pro-AI-4K
 - Package: `com.syedtechdevelopers.imageenhancerpro`
-- Current version: **1.0.6** (versionCode 7) – bump both in `app/build.gradle.kts` for every Play upload
+- Current version: **1.0.7** (versionCode 8) – bump both in `app/build.gradle.kts` for every Play upload
 - Play Store name: `Image Enhancer Pro – AI 4K` · Category: Photography · Target audience: 18+
 - Contact email (Play listing, privacy policy): syedhunainshah120@gmail.com
 - Play Console + AdMob login: syedhunainshah778896543@gmail.com
@@ -91,6 +91,12 @@ Every push to `main` runs 3 jobs:
   ads = yes, no login, no financial/health features, AI asset label on screenshots/feature graphic.
 - Next: Closed testing track with the "TubeRank testers" email list (12+ testers, 14 days), Pakistan,
   then apply for Production. Then link app in AdMob.
+
+## OPPO App Market
+- App ID 38225519, Adv Status Verified (upload key SHA-256 07:B6:75:…:F4:E1 added in Play Console, 3 Dec 2026).
+- 1.0.6 submitted 3 Dec → "Review Failed" in all countries with no reason given (testing "Passed"; ADV was
+  still "In review" at that time). 1.0.7 = same app, resubmitted via "Upgrade New Version".
+- Upload guide: project doc `claude/ImageEnhancerPro-OPPO-upload-guide.txt`. Upload the release APK, not the AAB.
 
 ## Store assets (`store/`)
 - `play_icon_512.png` (512×512, padded so Play's mask doesn't cut it), `feature_graphic_1024x500.png`

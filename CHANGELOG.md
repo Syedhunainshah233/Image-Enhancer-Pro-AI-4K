@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.7
+- Resubmission for OPPO App Market after Android developer verification (ADV) was completed; no app changes
+
 ## 1.0.6
 - Unlimited enhancing: daily limit and "watch 5 ads = 1 hour" removed
 - Only 1 ad for every 5 enhances (rewarded, on the 5th, 10th, 15th …)
