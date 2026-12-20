@@ -12,8 +12,8 @@ android {
         applicationId = "com.syedtechdevelopers.imageenhancerpro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.7"
+        versionCode = 9
+        versionName = "1.0.8"
         // Crash reports in Play Console with readable native stack traces.
         ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -47,20 +47,22 @@ android {
             manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
             buildConfigField("String", "AD_APP_OPEN", "\"ca-app-pub-3940256099942544/9257395921\"")
             buildConfigField("String", "AD_BANNER", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("String", "AD_BANNER_TOP", "\"ca-app-pub-3940256099942544/9214589741\"")
             buildConfigField("String", "AD_INTERSTITIAL", "\"ca-app-pub-3940256099942544/1033173712\"")
             buildConfigField("String", "AD_REWARDED", "\"ca-app-pub-3940256099942544/5224354917\"")
             buildConfigField("String", "AD_REWARDED_INTERSTITIAL", "\"ca-app-pub-3940256099942544/5354046379\"")
             buildConfigField("String", "AD_NATIVE", "\"ca-app-pub-3940256099942544/2247696110\"")
         }
         release {
-            // Real Image Enhancer Pro ad units (AdMob account pub-8064134362670148).
-            manifestPlaceholders["admobAppId"] = "ca-app-pub-8064134362670148~2100035717"
-            buildConfigField("String", "AD_APP_OPEN", "\"ca-app-pub-8064134362670148/9985304130\"")
-            buildConfigField("String", "AD_BANNER", "\"ca-app-pub-8064134362670148/7220053344\"")
-            buildConfigField("String", "AD_INTERSTITIAL", "\"ca-app-pub-8064134362670148/2099075258\"")
-            buildConfigField("String", "AD_REWARDED", "\"ca-app-pub-8064134362670148/3280808338\"")
-            buildConfigField("String", "AD_REWARDED_INTERSTITIAL", "\"ca-app-pub-8064134362670148/4534627368\"")
-            buildConfigField("String", "AD_NATIVE", "\"ca-app-pub-8064134362670148/7272024234\"")
+            // Real Image Enhancer Pro ad units (new AdMob account pub-7604050653942088, since 1.0.8).
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-7604050653942088~4356361485"
+            buildConfigField("String", "AD_APP_OPEN", "\"ca-app-pub-7604050653942088/9145653738\"")
+            buildConfigField("String", "AD_BANNER", "\"ca-app-pub-7604050653942088/6790953130\"")
+            buildConfigField("String", "AD_BANNER_TOP", "\"ca-app-pub-7604050653942088/3043279813\"")
+            buildConfigField("String", "AD_INTERSTITIAL", "\"ca-app-pub-7604050653942088/5477871465\"")
+            buildConfigField("String", "AD_REWARDED", "\"ca-app-pub-7604050653942088/5343983406\"")
+            buildConfigField("String", "AD_REWARDED_INTERSTITIAL", "\"ca-app-pub-7604050653942088/2254785631\"")
+            buildConfigField("String", "AD_NATIVE", "\"ca-app-pub-7604050653942088/7315540628\"")
             if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             // R8: shrink + obfuscate; mapping.txt goes inside the AAB for Play Console.
             isMinifyEnabled = true

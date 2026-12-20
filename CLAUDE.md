@@ -5,14 +5,14 @@ low-quality photo into a sharp 4K image. The AI runs **on the phone** (no server
 
 - Repo: https://github.com/Syedhunainshah233/Image-Enhancer-Pro-AI-4K
 - Package: `com.syedtechdevelopers.imageenhancerpro`
-- Current version: **1.0.7** (versionCode 8) – bump both in `app/build.gradle.kts` for every Play upload
+- Current version: **1.0.8** (versionCode 9) – bump both in `app/build.gradle.kts` for every Play upload
 - Play Store name: `Image Enhancer Pro – AI 4K` · Category: Photography · Target audience: 18+
 - Contact email (Play listing, privacy policy): syedhunainshah120@gmail.com
 - Play Console + AdMob login: syedhunainshah778896543@gmail.com
 - Website / privacy policy (GitHub Pages repo `Syedhunainshah233.github.io`):
   - https://syedhunainshah233.github.io/image-enhancer-pro/
   - https://syedhunainshah233.github.io/image-enhancer-pro/privacy.html
-  - `app-ads.txt` at the site root (shared by all apps): `google.com, pub-8064134362670148, DIRECT, f08c47fec0942fa0`
+  - `app-ads.txt` at the site root (shared by all apps): `google.com, pub-7604050653942088, DIRECT, f08c47fec0942fa0` (+ Unity lines). Old account pub-8064134362670148 closed Dec 2026 – never use it.
 
 ## Features
 - Home: pick photo (Android photo picker, no permission) → **Enhance** → progress screen → result with
@@ -52,18 +52,22 @@ Debug builds use Google test IDs; release builds use the real units below.
 
 | Format | Real ad unit | Where |
 |---|---|---|
-| App ID | `ca-app-pub-8064134362670148~2100035717` | manifest |
-| App open | `ca-app-pub-8064134362670148/9985304130` | launch only (since 1.0.6) |
-| Banner | `ca-app-pub-8064134362670148/7220053344` | bottom of every screen |
-| Native | `ca-app-pub-8064134362670148/7272024234` | one on home (top), one on loading (top); none on result (falls back to banner if no fill) |
-| Rewarded | `ca-app-pub-8064134362670148/3280808338` | every 5th Enhance (must finish) |
-| Rewarded interstitial | `ca-app-pub-8064134362670148/4534627368` | not used since 1.0.6 (code kept in Ads.kt) |
-| Interstitial | `ca-app-pub-8064134362670148/2099075258` | not used since 1.0.6 (code kept in Ads.kt) |
+New AdMob account **pub-7604050653942088** since 1.0.8:
+
+| Format | Real ad unit | Where |
+|---|---|---|
+| App ID | `ca-app-pub-7604050653942088~4356361485` | manifest |
+| App open | `ca-app-pub-7604050653942088/9145653738` | launch only |
+| Banner (bottom) | `ca-app-pub-7604050653942088/6790953130` | bottom of every screen (`AD_BANNER`) |
+| Banner (top) | `ca-app-pub-7604050653942088/3043279813` | top slot fallback when no native fill (`AD_BANNER_TOP`) |
+| Native | `ca-app-pub-7604050653942088/7315540628` | one on home (top), one on loading (top); none on result |
+| Rewarded | `ca-app-pub-7604050653942088/5343983406` | every 5th Enhance (must finish) |
+| Rewarded interstitial | `ca-app-pub-7604050653942088/2254785631` (2nd unit `/3711850888` unused) | not used (code kept in Ads.kt) |
+| Interstitial | `ca-app-pub-7604050653942088/5477871465` | not used (code kept in Ads.kt) |
 
 **Unity Ads mediation** (since 1.0.4): `unity-ads` SDK + `com.google.ads.mediation:unity` adapter, bidding.
 Unity project "Image Enhancer Pro – AI 4K", Android Game ID `800459581`, Org core ID `18968557644569`.
-Placements: `BP_Banner_Android`, `BP_Interstitial_Android`, `BP_Rewarded_Android` (mapped in AdMob mediation
-groups). Unity needs an Activity context to load banner/interstitial/native – `Ads.adContext()` handles it.
+Placements: `BP_Banner_Android`, `BP_Interstitial_Android`, `BP_Rewarded_Android` (mediation groups must be re-created in the NEW AdMob account). Unity needs an Activity context to load banner/interstitial/native – `Ads.adContext()` handles it.
 App open + rewarded interstitial stay AdMob-only. Unity Stats API key: in the dashboard only, never in git.
 (The TubeRank SEO app has its own Unity Game ID `800456879` – don't mix them.)
 

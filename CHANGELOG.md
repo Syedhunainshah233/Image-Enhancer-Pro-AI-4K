@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.8
+- New AdMob account (pub-7604050653942088): all ad unit IDs and the app ID replaced, old account removed
+- Top-of-screen slot uses its own "banner top" unit when no native ad is available
+
 ## 1.0.7
 - Resubmission for OPPO App Market after Android developer verification (ADV) was completed; no app changes
 

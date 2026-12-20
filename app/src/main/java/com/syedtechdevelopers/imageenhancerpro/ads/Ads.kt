@@ -465,7 +465,7 @@ object Ads {
 // ---------- 2. Banner ----------
 
 @Composable
-fun BannerAd(modifier: Modifier = Modifier) {
+fun BannerAd(modifier: Modifier = Modifier, unitId: String = BuildConfig.AD_BANNER) {
     if (!Ads.ready) return
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val widthDp = maxWidth.value.toInt()
@@ -474,7 +474,7 @@ fun BannerAd(modifier: Modifier = Modifier) {
             factory = { ctx ->
                 AdView(ctx).apply {
                     setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(ctx, widthDp))
-                    adUnitId = BuildConfig.AD_BANNER
+                    adUnitId = unitId
                     loadAd(AdRequest.Builder().build())
                 }
             },
@@ -541,7 +541,7 @@ fun NativeAdCard(modifier: Modifier = Modifier, slot: String = "main") {
     }
     val current = ad
     if (current == null) {
-        if (noNative) BannerAd(modifier)
+        if (noNative) BannerAd(modifier, BuildConfig.AD_BANNER_TOP) // top-of-screen slot: "banner top" unit
         return
     }
     AndroidView(
