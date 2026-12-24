@@ -188,7 +188,7 @@ fun ResultScreen(vm: AppViewModel, onSave: () -> Unit, onShare: () -> Unit, onNe
         ) {
             Column(Modifier.weight(1f)) {
                 Text("✨ Enhanced!", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                Text("${vm.resultSize} • drag to compare, zoom to see detail", fontSize = 12.sp, color = C.muted)
+                Text("${vm.resultSize} • drag to compare", fontSize = 12.sp, color = C.muted)
             }
             Pill("AI 4K", C.gold)
         }

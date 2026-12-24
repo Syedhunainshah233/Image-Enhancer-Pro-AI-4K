@@ -108,6 +108,29 @@ class DeviceTests {
         }
     }
 
+    /** A photo that is already sharp takes the fast way (no strong model). */
+    @Test
+    fun enhanceClearPhoto() = runBlocking {
+        val src = Bitmap.createBitmap(2000, 1500, Bitmap.Config.ARGB_8888)
+        val c = Canvas(src); val p = Paint(); val rnd = java.util.Random(5)
+        c.drawColor(Color.GRAY)
+        repeat(6000) {
+            p.color = Color.rgb(rnd.nextInt(256), rnd.nextInt(256), rnd.nextInt(256))
+            val x = rnd.nextInt(2000).toFloat(); val y = rnd.nextInt(1500).toFloat()
+            c.drawRect(x, y, x + 8 + rnd.nextInt(60), y + 8 + rnd.nextInt(60), p)
+        }
+        val e = Enhancer(ctx)
+        val d = e.detailOf(src)
+        assertTrue("clear photo, detail $d", d >= 0.32f)
+        val t = SystemClock.elapsedRealtime()
+        val out = e.enhance(src) { _, _ -> }
+        android.util.Log.i("DeviceTests", "clear photo 2000x1500: ${SystemClock.elapsedRealtime() - t} ms, detail $d")
+        assertEquals(4096, out.width)
+        assertTrue("full AI used", !e.reduced)
+        assertTrue("colours kept", abs(mean(out) - mean(src)) < 20f)
+        save("clear_after.jpg", out)
+    }
+
     /** Very small, very long and one-pixel photos must also finish. */
     @Test
     fun enhanceOddShapes() = runBlocking {

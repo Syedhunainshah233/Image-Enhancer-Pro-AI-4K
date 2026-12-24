@@ -185,9 +185,9 @@ private fun UploadBox(loading: Boolean, onPick: () -> Unit) {
                 Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("Make any photo sharp & clear", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                Text("Make blurry photos clear", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(4.dp))
-                Text("Faces, clothes and background, in true 4K", color = C.muted, fontSize = 14.sp, textAlign = TextAlign.Center)
+                Text("Faces, clothes & background in 4K", color = C.muted, fontSize = 13.sp, textAlign = TextAlign.Center)
             }
         }
     }
