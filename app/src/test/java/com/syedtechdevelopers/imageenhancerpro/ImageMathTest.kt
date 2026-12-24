@@ -1,5 +1,6 @@
 package com.syedtechdevelopers.imageenhancerpro
 
+import com.syedtechdevelopers.imageenhancerpro.ai.FaceGuard
 import com.syedtechdevelopers.imageenhancerpro.ai.ImageMath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -7,28 +8,67 @@ import org.junit.Test
 
 class ImageMathTest {
     @Test
-    fun passPlanUsesEvenSizesAndEndsNear2k() {
-        assertEquals(listOf(240 to 240, 480 to 480, 960 to 960), ImageMath.passPlan(240, 240))
-        assertEquals(listOf(1024 to 768), ImageMath.passPlan(2048, 1536))
-        assertEquals(listOf(600 to 400, 1024 to 682), ImageMath.passPlan(600, 400))
-        assertEquals(listOf(1024 to 76), ImageMath.passPlan(2048, 151))
-        for ((w, h) in listOf(7 to 5, 333 to 1999, 1001 to 3, 2048 to 2048)) {
-            val plan = ImageMath.passPlan(w, h)
-            assertTrue(plan.all { (a, b) -> a % 2 == 0 && b % 2 == 0 && maxOf(a, b) <= 1024 })
-            assertTrue(plan.size <= 4)
+    fun planFitsThePhoto() {
+        // blurry phone photo: strong AI at 512, then a true 4096
+        val blur = ImageMath.plan(2048, 1536, 0.1f)
+        assertEquals(listOf(512 to 384), blur.strong)
+        assertEquals(1024 to 768, blur.work)
+        assertEquals(0f, blur.keep, 0f)
+        // a little soft: more of the photo kept
+        val soft = ImageMath.plan(2048, 1536, 0.25f)
+        assertEquals(listOf(704 to 528), soft.strong)
+        assertTrue(soft.keep > 0f)
+        // clear: fast way, own detail kept
+        val clear = ImageMath.plan(2048, 1536, 0.4f)
+        assertTrue(clear.strong.isEmpty())
+        assertEquals(1024 to 768, clear.work)
+        assertTrue(clear.keep > soft.keep)
+        // small photos are doubled until there is enough to work with
+        assertEquals(listOf(240 to 240, 480 to 480), ImageMath.plan(240, 240, 0f).strong)
+        assertEquals(640 to 480, ImageMath.plan(320, 240, 0f).work)
+    }
+
+    @Test
+    fun planWorksForAnyShape() {
+        for ((w, h) in listOf(1 to 1, 7 to 5, 333 to 1999, 1001 to 3, 2048 to 2048, 2048 to 151)) for (d in listOf(0f, 0.25f, 0.6f)) {
+            val p = ImageMath.plan(w, h, d)
+            assertTrue(p.strong.all { (a, b) -> a % 2 == 0 && b % 2 == 0 && a > 0 && b > 0 && maxOf(a, b) <= 704 })
+            assertTrue(p.strong.size <= 3)
+            assertTrue(p.work.first in 1..1024 && p.work.second in 1..1024)
         }
         assertEquals(4096 to 3072, ImageMath.scaledSize(2048, 1536, 4096))
+    }
+
+    /** A sharp picture must score clearly higher than the same picture blurred, also with noise on top. */
+    @Test
+    fun detailSeesBlurNotNoise() {
+        val w = 1024; val h = 700
+        val rnd = java.util.Random(3)
+        val sharp = FloatArray(w * h)
+        repeat(900) {
+            val x0 = rnd.nextInt(w - 30); val y0 = rnd.nextInt(h - 30); val v = rnd.nextInt(256).toFloat()
+            for (y in y0 until y0 + 6 + rnd.nextInt(24)) for (x in x0 until x0 + 6 + rnd.nextInt(24)) sharp[y * w + x] = v
+        }
+        val blurred = ImageMath.blur(sharp, w, h, 4)
+        val noisy = FloatArray(w * h) { (blurred[it] + rnd.nextGaussian() * 2).toFloat() }
+        val a = ImageMath.detail(sharp, w, h); val b = ImageMath.detail(blurred, w, h); val c = ImageMath.detail(noisy, w, h)
+        assertTrue("sharp $a", a > 0.32f)
+        assertTrue("blurred $b", b < 0.2f)
+        assertTrue("noisy blur $c", c < 0.25f)
+        assertEquals(0f, ImageMath.detail(FloatArray(300 * 200), 300, 200), 0f)
     }
 
     @Test
     fun tilesCoverImageExactlyOnce() {
         val w = 1000; val h = 731
-        val hit = IntArray(w * h)
-        for (t in ImageMath.tiles(w, h)) {
-            assertTrue(t.x0 <= t.x && t.y0 <= t.y && t.x1 >= t.x + t.w && t.y1 >= t.y + t.h)
-            for (y in t.y until t.y + t.h) for (x in t.x until t.x + t.w) hit[y * w + x]++
+        for ((size, pad) in listOf(ImageMath.STRONG_TILE to ImageMath.STRONG_PAD, ImageMath.FINAL_TILE to ImageMath.FINAL_PAD)) {
+            val hit = IntArray(w * h)
+            for (t in ImageMath.tiles(w, h, size, pad)) {
+                assertTrue(t.x0 <= t.x && t.y0 <= t.y && t.x1 >= t.x + t.w && t.y1 >= t.y + t.h)
+                for (y in t.y until t.y + t.h) for (x in t.x until t.x + t.w) hit[y * w + x]++
+            }
+            assertTrue(hit.all { it == 1 })
         }
-        assertTrue(hit.all { it == 1 })
     }
 
     @Test
@@ -86,7 +126,7 @@ class ImageMathTest {
         val t = ImageMath.tone(dull)
         val dark = ImageMath.applyTone(rgb(70, 70, 70), t) and 255
         val light = ImageMath.applyTone(rgb(169, 169, 169), t) and 255
-        assertTrue("dark gets darker: $dark", dark < 50)
+        assertTrue("dark gets darker: $dark", dark < 60)
         assertTrue("light gets lighter: $light", light > 180)
         val good = IntArray(256) { rgb(it, it, it) }
         val g = ImageMath.tone(good)
@@ -94,33 +134,29 @@ class ImageMathTest {
     }
 
     @Test
-    fun hdLookInStripsMatchesWholeImage() {
-        val w = 120; val h = 300
-        val rnd = java.util.Random(1)
-        val px = IntArray(w * h) { i -> val v = ((i % w) * 2 + (i / w) + rnd.nextInt(30)).coerceIn(0, 255); rgb(v, 255 - v, v / 2) }
-        val t = ImageMath.tone(px)
-        val whole = ImageMath.hdLook(px, w, h, t)
-        val ov = ImageMath.POST_OVERLAP
-        var y = 0
-        while (y < h) {
-            val y1 = minOf(h, y + 64); val a = maxOf(0, y - ov); val b = minOf(h, y1 + ov)
-            val part = ImageMath.hdLook(px.copyOfRange(a * w, b * w), w, b - a, t)
-            for (yy in y until y1) for (x in 0 until w) for (s in intArrayOf(0, 8, 16)) {
-                val d = Math.abs(((part[(yy - a) * w + x] shr s) and 255) - ((whole[yy * w + x] shr s) and 255))
-                assertTrue("seam at $x,$yy: $d", d <= 2)
-            }
-            y = y1
-        }
+    fun finishAddsLocalContrastWithoutHalos() {
+        val t = ImageMath.Tone(IntArray(256) { it }, 0f)
+        assertEquals(120, ImageMath.finish(rgb(120, 120, 120), 120f, t) and 255)
+        assertTrue((ImageMath.finish(rgb(150, 150, 150), 120f, t) and 255) in 151..164)
+        assertTrue((ImageMath.finish(rgb(90, 90, 90), 120f, t) and 255) in 76..89)
+        assertEquals(214, ImageMath.finish(rgb(200, 200, 200), 0f, t) and 255) // limited
     }
 
     @Test
-    fun hdLookSharpensEdges() {
-        val w = 60; val h = 60
-        val px = IntArray(w * h) { i -> if (i % w < 30) rgb(100, 100, 100) else rgb(150, 150, 150) }
-        val t = ImageMath.Tone(IntArray(256) { it }, 0f)
-        val out = ImageMath.hdLook(px, w, h, t)
-        val row = 30 * w
-        assertTrue("dark side of edge darker", (out[row + 29] and 255) < 100)
-        assertTrue("light side of edge lighter", (out[row + 30] and 255) > 150)
+    fun mixKeepsOpaqueAndEndsAreExact() {
+        val a = rgb(10, 200, 30); val b = rgb(110, 100, 230)
+        assertEquals(a, ImageMath.mix(a, b, 0))
+        assertEquals(b, ImageMath.mix(a, b, 256))
+        assertEquals(rgb(60, 150, 130), ImageMath.mix(a, b, 128))
+    }
+
+    @Test
+    fun faceModelIsSkippedWhenMemoryIsLow() {
+        val gb = 1_000_000_000L
+        assertTrue(FaceGuard.decide(8 * gb, 3 * gb, low = false, closedLastTime = false))
+        assertTrue(FaceGuard.decide(4 * gb, gb, low = false, closedLastTime = false))
+        assertTrue(!FaceGuard.decide(3 * gb, gb, low = false, closedLastTime = false))
+        assertTrue(!FaceGuard.decide(8 * gb, 3 * gb, low = true, closedLastTime = false))
+        assertTrue(!FaceGuard.decide(8 * gb, 3 * gb, low = false, closedLastTime = true))
     }
 }

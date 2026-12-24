@@ -117,6 +117,17 @@ fun Pill(text: String, color: Color, modifier: Modifier = Modifier) {
     ) { Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
 }
 
+/** Small label on top of a picture. */
+@Composable
+fun Tag(text: String, color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(C.bg.copy(alpha = 0.72f))
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+    ) { Text(text, color = color, fontSize = 12.sp, fontWeight = FontWeight.Black) }
+}
+
 @Composable
 fun SpacedRow(content: @Composable RowScope.() -> Unit) {
     Row(

@@ -88,6 +88,36 @@ class DeviceTests {
         out.recycle()
     }
 
+    /** Cat (CC0): blurry and clear version. A cat must not get a human face, and both ways must work. */
+    @Test
+    fun enhanceCatPhoto() = runBlocking {
+        val raw = InstrumentationRegistry.getInstrumentation().context.assets.open("cat.jpg").use { BitmapFactory.decodeStream(it) }
+        val clear = raw.copy(Bitmap.Config.ARGB_8888, false)
+        val blurry = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(clear, clear.width / 6, clear.height / 6, true), clear.width, clear.height, true)
+        val e = Enhancer(ctx)
+        for ((name, src) in listOf("cat_clear" to clear, "cat_blurry" to blurry)) {
+            val faces = e.detectFaces(src).size
+            val t = SystemClock.elapsedRealtime()
+            val out = e.enhance(src) { _, _ -> }
+            android.util.Log.i("DeviceTests", "$name ${src.width}x${src.height}: ${SystemClock.elapsedRealtime() - t} ms, detail ${e.detailOf(src)}, faces $faces")
+            assertEquals(4096, max(out.width, out.height))
+            assertTrue("full AI used", !e.reduced)
+            assertTrue("colours kept in $name", abs(mean(out) - mean(src)) < 20f)
+            save("${name}_after.jpg", out)
+            save("${name}_crop.jpg", Bitmap.createBitmap(out, out.width / 3, out.height / 4, 1000, 1000))
+        }
+    }
+
+    /** Very small, very long and one-pixel photos must also finish. */
+    @Test
+    fun enhanceOddShapes() = runBlocking {
+        val e = Enhancer(ctx)
+        for ((w, h) in listOf(1 to 1, 61 to 33, 1500 to 90)) {
+            val out = e.enhance(scene(max(w, 3), max(h, 3)).let { Bitmap.createScaledBitmap(it, w, h, true) }) { _, _ -> }
+            assertEquals(4096, max(out.width, out.height))
+        }
+    }
+
     /** Blurry portrait (NASA public-domain photo): normal, mirrored selfie and sideways. */
     @Test
     fun enhanceFacePhoto() = runBlocking {
@@ -108,6 +138,7 @@ class DeviceTests {
             android.util.Log.i("DeviceTests", "$name ${src.width}x${src.height}: ${SystemClock.elapsedRealtime() - t} ms")
             assertEquals(4096, max(out.width, out.height))
             assertTrue("colours kept in $name", abs(mean(out) - mean(src)) < 20f)
+            assertTrue("full AI used", !e.reduced)
             save("${name}_after.jpg", out)
             if (name == "face") assertTrue(ImageIO.saveToGallery(ctx, out, 4096).endsWith(".jpg"))
             out.recycle()

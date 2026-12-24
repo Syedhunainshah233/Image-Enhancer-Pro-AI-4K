@@ -5,7 +5,7 @@ low-quality photo into a sharp 4K image. The AI runs **on the phone** (no server
 
 - Repo: https://github.com/Syedhunainshah233/Image-Enhancer-Pro-AI-4K
 - Package: `com.syedtechdevelopers.imageenhancerpro`
-- Current version: **1.0.8** (versionCode 9) – bump both in `app/build.gradle.kts` for every Play upload
+- Current version: **1.0.9** (versionCode 10) – bump both in `app/build.gradle.kts` for every Play upload
 - Play Store name: `Image Enhancer Pro – AI 4K` · Category: Photography · Target audience: 18+
 - Contact email (Play listing, privacy policy): syedhunainshah120@gmail.com
 - Play Console + AdMob login: syedhunainshah778896543@gmail.com
@@ -16,7 +16,8 @@ low-quality photo into a sharp 4K image. The AI runs **on the phone** (no server
 
 ## Features
 - Home: pick photo (Android photo picker, no permission) → **Enhance** → progress screen → result with
-  Before/After slider → Save (always 4K, no ad) / Share.
+  Before/After slider (pinch / double-tap / button zoom) → Save (always 4K, no ad) / Share.
+- Home (empty) shows an animated before/after demo (`drawable-nodpi/demo_*.webp`, CC0 cat, real app output).
 - **Unlimited enhancing, 1 ad per 5 enhances** (since 1.0.6, owner: "ads kam karo, easy to use"):
   `data/AdSchedule.kt` counts enhances; the 5th, 10th, 15th … start only after a **rewarded ad is watched
   to the end**, the others start straight away. If no ad is available it still enhances after max 8 s.
@@ -24,34 +25,38 @@ low-quality photo into a sharp 4K image. The AI runs **on the phone** (no server
   dialog with **Refresh** (`data/Net.kt`, live NetworkCallback, needs VALIDATED internet).
 - The old 5-per-day limit and "watch 5 ads → 1 hour unlimited" (`Limits.kt`, Unlock/Save dialogs) were
   removed in 1.0.6.
-- Loading screen: spinner + % + progress bar, "⚠️ Do not close the app" warning, screen kept on,
+- Loading screen: the photo with a scan line, % + progress bar + time left, "⚠️ Do not close the app" warning, screen kept on,
   Back/Cancel asks "Stop enhancing?" first.
 - All UI text is English. Theme from the logo: dark night bg, neon pink/purple/blue, gold.
 
 ## AI pipeline (`ai/Enhancer.kt`, `ai/ImageMath.kt`, `ai/ImageIO.kt`)
+Since 1.0.9 (see `ImageMath.plan`):
 1. Photo decoded upright (EXIF), max 2048 px, flattened to opaque ARGB.
 2. **ML Kit face detection** (bundled, offline) finds faces; tries 0°, then 90°/270° for sideways photos.
    Face points are ordered by **geometry** (`ImageMath.orderFacePoints`), not by ML Kit's left/right labels
    – using the labels made upside-down crops and a blurry smeared face (bug fixed in 1.0.1).
-3. **Real-ESRGAN x2plus** (ONNX Runtime) sharpens the whole photo in 192 px tiles with 16 px padding,
-   1–3 x2 passes (`ImageMath.passPlan`, even sizes, max 1024 px input per pass), then resized so the long
-   side is **4096 px**. (x4v3 was used before 1.0.2 – too weak on body/clothes.)
-4. **HD look** (since 1.0.5, `ImageMath.tone/hdLook`, run in 128-row strips with 40 rows overlap): auto levels
-   (0.5 %/99.5 % luminance, lo ≤ 40, hi ≥ 215), vibrance 0.25, clarity 0.25 (blur r≈11), sharpen 0.8 (r=1,
-   noise threshold 2) on the whole x2 output before the resize to 4096. Added because users saw no
-   before/after difference: x2plus alone barely changes normal photos (big photos are worked at 1024 px).
-5. **GFPGAN v1.4** restores each face at 512×512 (similarity transform to the FFHQ template), pasted back
-   with a soft square mask; the same tone (levels + vibrance) is applied to the face so it matches.
-- Speed: ~1–2.5 min per photo on an emulator; depends on phone.
+3. `ImageMath.detail` scores real sharpness (0.1 blurry … 0.35+ clear) and picks the way:
+   - blurry or ≤512 px → **Real-ESRGAN x2plus** (strong) at 512 px (tiny photos: 2–3 passes)
+   - soft (≥0.20) → strong at 704 px, 25 % of the photo's own detail mixed in at the end
+   - clear (≥0.32, long side ≥900) → strong model skipped, 35 % own detail
+   Shrinking a blurry photo to its true detail first is what makes the AI rebuild it; at 1024 px it did little.
+4. **GFPGAN v1.4** per face at 512×512, soft mask. Faces ≥360 px in the 1024 px image are pasted before
+   step 5 (so they become 4K too), smaller ones after it.
+5. **realesr-general-x4v3** (small, fast) 1024 → true 4096 px in 256 px tiles; own detail, auto levels
+   (lo ≤ 30, hi ≥ 215), vibrance 0.2 and clarity 0.22 are applied per tile (`finishRows`). Alone it is too weak
+   on blurry photos (that is why 1.0.2 dropped it) – always after x2plus there.
+- Failure handling: each step runs in `optional {}`; a failed step is skipped (`Enhancer.reduced` → toast),
+  last resort is a plain 2K resize with the same colours. `FaceGuard` skips GFPGAN (≈1 GB RAM) when memory is
+  low or the app was killed during it last time. ORT CPU arena is off (same speed, 1/3 less memory).
+- Cost on 2 PC cores: x2plus ≈30 µs/px, x4v3 ≈11 µs/px (input px), GFPGAN ≈2 s/face. ORT's fast ARM NCHWc
+  conv kernels are not in the prebuilt Android package (1.24: source build only) – check newer versions.
 - Models (≈205 MB) ship in the **install-time asset pack** `:models` (not in git). They are built by
-  `tools/export_models.py` from the official weights (Real-ESRGAN BSD-3, GFPGAN Apache-2.0); big weights are
+  `tools/export_models.py` from the official weights (Real-ESRGAN x2plus + general-x4v3 BSD-3, GFPGAN Apache-2.0); big weights are
   stored fp16 + Cast→fp32 (ORT folds it). In the APK they are stored uncompressed and memory-mapped.
 
 ## Ads (AdMob, all 6 formats) – `ads/Ads.kt`
 Debug builds use Google test IDs; release builds use the real units below.
 
-| Format | Real ad unit | Where |
-|---|---|---|
 New AdMob account **pub-7604050653942088** since 1.0.8:
 
 | Format | Real ad unit | Where |
@@ -75,7 +80,7 @@ App open + rewarded interstitial stay AdMob-only. Unity Stats API key: in the da
 After the app is live: AdMob → App settings → link Play Store app → app-ads.txt "Check for updates".
 
 ## Build & release (GitHub Actions, `.github/workflows/build.yml`)
-Every push to `main` runs 3 jobs:
+Every push to `main` runs 3 jobs (`dev` runs only screenshots + device-test, no public release – test there first):
 - **build**: makes the AI models (cached by hash of `tools/export_models.py`), builds the AAB, makes a
   universal APK with bundletool, checks 16 KB native alignment, and publishes the
   [latest release](https://github.com/Syedhunainshah233/Image-Enhancer-Pro-AI-4K/releases/tag/latest):
@@ -114,7 +119,7 @@ Every push to `main` runs 3 jobs:
 app/src/main/java/com/syedtechdevelopers/imageenhancerpro/
   MainActivity.kt      App(): screens, dialogs, ad flows, picker, save/share, back handling
   AppViewModel.kt      state, startEnhance(), save(), limits + net
-  ai/                  Enhancer (ORT + ML Kit), ImageMath (pure, unit-tested), ImageIO (decode/save/share)
+  ai/                  Enhancer (ORT + ML Kit), FaceGuard (memory), ImageMath (pure, unit-tested), ImageIO (decode/save/share)
   ads/Ads.kt           AdMob + UMP, BannerAd, NativeAdCard, gateRewarded()
   data/                AdSchedule (1 ad per 5 enhances), Net (online check)
   ui/                  Theme, HomeScreen, WorkScreens (loading, result, BeforeAfter), Dialogs

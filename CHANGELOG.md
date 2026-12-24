@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.9
+- New enhance engine: the app measures how blurry a photo is and picks the best way for it; the last step is
+  now a real AI x4 to 4096 px (before: 2048 px stretched to 4096)
+- Faster: clear photos skip the heavy model, small photos no longer need three heavy passes
+- Clear photos stay natural: the photo's own fine detail is mixed back in
+- Big faces are as sharp as the rest of the photo
+- More reliable: less memory, a failed step no longer loses the photo, the face model is skipped when
+  memory is too low (and after the app was closed by Android while it ran)
+- New look: live before/after demo on home, photo scan with time left while enhancing, pinch / double-tap
+  zoom in the before/after view, "Saved" state
+- Fixed: cancelling and starting again quickly could mix up two runs
+
 ## 1.0.8
 - New AdMob account (pub-7604050653942088): all ad unit IDs and the app ID replaced, old account removed
 - Top-of-screen slot uses its own "banner top" unit when no native ad is available

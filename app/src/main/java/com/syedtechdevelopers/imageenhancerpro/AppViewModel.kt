@@ -3,6 +3,7 @@ package com.syedtechdevelopers.imageenhancerpro
 import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,7 @@ import com.syedtechdevelopers.imageenhancerpro.data.AdSchedule
 import com.syedtechdevelopers.imageenhancerpro.data.Net
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
@@ -50,6 +52,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var waitingForAd by mutableStateOf(false)
     var message by mutableStateOf<String?>(null)
     var saving by mutableStateOf(false); private set
+    var saved by mutableStateOf(false); private set
+
+    /** When the running enhance started (elapsedRealtime), for the "time left" text. */
+    var startedAt = 0L; private set
 
     private var job: Job? = null
 
@@ -71,21 +77,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Also used by screenshot tests. */
     fun setSource(bmp: Bitmap) {
-        source?.takeIf { it !== bmp }?.recycle()
+        // Old bitmaps are left to the garbage collector: a running save or a fading screen may still use them.
         source = bmp
-        sourcePreview = ImageIO.scaledCopy(bmp, PREVIEW).asImageBitmap()
+        sourcePreview = bmp.asImageBitmap()
         clearResult()
         screen = Screen.Home
     }
 
     fun clearPhoto() {
-        source?.recycle(); source = null; sourcePreview = null
+        source = null; sourcePreview = null
         clearResult()
         screen = Screen.Home
     }
 
     private fun clearResult() {
-        result?.recycle(); result = null; resultPreview = null
+        result = null; resultPreview = null; saved = false
     }
 
     /** Runs after the Enhance ad was watched (or no ad was available). */
@@ -97,22 +103,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         adSchedule.counted()
+        startedAt = SystemClock.elapsedRealtime()
         progress = 0f
         stage = Stage.Preparing
         screen = Screen.Working
+        val before = job
         job = viewModelScope.launch {
+            before?.cancelAndJoin() // a cancelled run finishes its last step first
+            val me = coroutineContext[Job]
             try {
                 val out = enhancer.enhance(src) { p, s ->
                     viewModelScope.launch(Dispatchers.Main) {
-                        if (p > progress) progress = p
-                        stage = s
+                        if (job === me && screen == Screen.Working) {
+                            if (p > progress) progress = p
+                            stage = s
+                        }
                     }
                 }
                 showStop = false
                 setResult(out)
                 progress = 1f
+                if (enhancer.reduced) message = "Your phone was low on memory, so a lighter mode was used. Close other apps for the best quality."
             } catch (e: CancellationException) {
-                screen = Screen.Home
+                throw e // cancel() already went back to Home
             } catch (e: MissingModelsException) {
                 message = "AI files are missing. Please install the app from Google Play."
                 screen = Screen.Home
@@ -146,6 +159,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             message = try {
                 withContext(Dispatchers.IO) { ImageIO.saveToGallery(getApplication(), img, long) }
+                if (result === img) saved = true
                 if (long >= 4096) "Saved in 4K to Gallery › Pictures › Image Enhancer Pro" else "Saved in HD to Gallery › Pictures › Image Enhancer Pro"
             } catch (e: Throwable) {
                 "Could not save the photo. Please try again."
@@ -159,6 +173,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     companion object {
-        const val PREVIEW = 1440
+        /** Big enough to show real detail when the user zooms in. */
+        const val PREVIEW = 2560
     }
 }

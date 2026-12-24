@@ -12,8 +12,8 @@ android {
         applicationId = "com.syedtechdevelopers.imageenhancerpro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.0.8"
+        versionCode = 10
+        versionName = "1.0.9"
         // Crash reports in Play Console with readable native stack traces.
         ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -119,7 +119,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
 
-    // On-device AI: ONNX Runtime runs Real-ESRGAN + GFPGAN; ML Kit finds faces (works offline).
+    // On-device AI: ONNX Runtime runs the Real-ESRGAN models + GFPGAN; ML Kit finds faces (works offline).
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
     implementation("com.google.mlkit:face-detection:16.1.7")
 

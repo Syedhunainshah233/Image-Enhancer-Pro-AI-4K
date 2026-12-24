@@ -2,7 +2,7 @@ name: Build Image Enhancer Pro
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, dev ]
     paths-ignore: [ 'README.md', 'store/**' ]
   workflow_dispatch:
 
@@ -11,6 +11,8 @@ env:
 
 jobs:
   build:
+    # Only main makes the public download; the dev branch just runs the tests below.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -79,6 +81,7 @@ jobs:
         run: |
           unzip -v out/ImageEnhancerPro.apk | grep -E "onnx|lib/arm64-v8a" || true
           unzip -l out/ImageEnhancerPro.apk | grep -q gfpgan_v14.onnx
+          unzip -l out/ImageEnhancerPro.apk | grep -q esrgan_x4v3.onnx
           mkdir -p "$RUNNER_TEMP/so" && unzip -o -q out/ImageEnhancerPro.apk 'lib/arm64-v8a/*' -d "$RUNNER_TEMP/so"
           python3 - "$RUNNER_TEMP/so/lib/arm64-v8a" <<'EOF'
           import os, struct, sys

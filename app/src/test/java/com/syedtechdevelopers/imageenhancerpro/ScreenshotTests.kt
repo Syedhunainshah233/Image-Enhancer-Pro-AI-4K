@@ -77,6 +77,14 @@ class ScreenshotTests {
         shot("11_offline_dialog")
     }
 
+    @Test
+    fun timeLeftIsRoundedUp() {
+        org.junit.Assert.assertNull(com.syedtechdevelopers.imageenhancerpro.ui.timeLeft(0.05f, 9_000))
+        org.junit.Assert.assertEquals("About 15 sec left", com.syedtechdevelopers.imageenhancerpro.ui.timeLeft(0.5f, 10_500))
+        org.junit.Assert.assertEquals("About 2 min left", com.syedtechdevelopers.imageenhancerpro.ui.timeLeft(0.2f, 20_000))
+        org.junit.Assert.assertEquals("Almost done…", com.syedtechdevelopers.imageenhancerpro.ui.timeLeft(0.98f, 20_000))
+    }
+
     private fun res(name: String): Bitmap =
         android.graphics.BitmapFactory.decodeStream(javaClass.classLoader!!.getResourceAsStream(name))
 
