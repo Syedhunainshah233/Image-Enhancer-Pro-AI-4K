@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-24T07:21:17" hostname="runnervmee2he" time="0.189">
+  <properties/>
+  <testcase name="maskIsSoftAtEdgesAndSolidInside" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.008"/>
+  <testcase name="detailSeesBlurNotNoise" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.154"/>
+  <testcase name="mixKeepsOpaqueAndEndsAreExact" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.001"/>
+  <testcase name="facePointsAlwaysGiveUprightCrop" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.011"/>
+  <testcase name="tilesCoverImageExactlyOnce" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.011"/>
+  <testcase name="planWorksForAnyShape" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.002"/>
+  <testcase name="toneStretchesDullPhotoButKeepsGoodOne" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.001"/>
+  <testcase name="faceModelIsSkippedWhenMemoryIsLow" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.001"/>
+  <testcase name="similarityRecoversRotationScaleShift" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.0"/>
+  <testcase name="finishAddsLocalContrastWithoutHalos" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.0"/>
+  <testcase name="planFitsThePhoto" classname="com.syedtechdevelopers.imageenhancerpro.ImageMathTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
